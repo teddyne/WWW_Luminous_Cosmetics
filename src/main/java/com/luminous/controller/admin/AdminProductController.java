@@ -97,6 +97,7 @@ public class AdminProductController {
                          @RequestParam(value = "image", required = false) MultipartFile image,
                          @RequestParam(value = "images", required = false) MultipartFile[] images,
                          @RequestParam(value = "video", required = false) MultipartFile video,
+                         @RequestParam(value = "variantImages", required = false) MultipartFile[] variantImages,
                          Model model,
                          RedirectAttributes redirect) {
         form.setActive(!"draft".equals(action));
@@ -104,7 +105,7 @@ public class AdminProductController {
             return createForm(model);
         }
         try {
-            Integer id = service.create(form, image, images, video);
+            Integer id = service.create(form, image, images, video, variantImages);
             redirect.addFlashAttribute("toast", "Đã thêm sản phẩm mới");
             redirect.addFlashAttribute("toastType", "success");
             return "redirect:/admin/products/" + id + "/edit";
@@ -138,6 +139,7 @@ public class AdminProductController {
                          @RequestParam(value = "image", required = false) MultipartFile image,
                          @RequestParam(value = "images", required = false) MultipartFile[] images,
                          @RequestParam(value = "video", required = false) MultipartFile video,
+                         @RequestParam(value = "variantImages", required = false) MultipartFile[] variantImages,
                          Model model,
                          RedirectAttributes redirect) {
         form.setActive(!"draft".equals(action));
@@ -145,7 +147,7 @@ public class AdminProductController {
             return editForm(id, model);
         }
         try {
-            service.update(id, form, image, images, video);
+            service.update(id, form, image, images, video, variantImages);
         } catch (IllegalArgumentException e) {
             model.addAttribute("formError", e.getMessage());
             return editForm(id, model);

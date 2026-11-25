@@ -27,14 +27,27 @@
       <a th:href="@{/admin/flash-sales/new}" class="btn btn-green"><i class="bi bi-plus-lg"></i> Tạo chương trình mới</a>
     </form>
 
+    <div class="bulk-bar" id="bulkBar" data-bulk-url="/admin/flash-sales/bulk" hidden>
+      <span>Đã chọn <strong id="bulkCount">0</strong> mục</span>
+      <button type="button" class="btn btn-sm btn-danger rounded-pill" onclick="confirmBulkDelete()">Xóa đã chọn</button>
+    </div>
+
+    <form id="bulkForm" method="post" class="d-none">
+      <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+      <input type="hidden" name="bulkAction" id="bulkActionInput"/>
+      <input type="hidden" name="newStatus" id="bulkStatusInput"/>
+    </form>
+
     <div class="admin-card">
       <div class="table-responsive">
         <table class="table admin-table">
           <thead>
-            <tr><th>Chương trình</th><th>Thời gian</th><th>Sản phẩm</th><th>Trạng thái</th><th class="text-end">Hành động</th></tr>
+            <tr><th style="width: 40px;"><input type="checkbox" class="form-check-input select-all" title="Chọn tất cả trên trang"/></th>
+            <th>Chương trình</th><th>Thời gian</th><th>Sản phẩm</th><th>Trạng thái</th><th class="text-end">Hành động</th></tr>
           </thead>
           <tbody>
             <tr th:each="sale : ${sales}">
+              <td><input type="checkbox" class="form-check-input row-check" th:value="${sale.id}"/></td>
               <td>
                 <div class="d-flex align-items-center gap-2">
                   <img th:if="${sale.bannerUrl != null}" th:src="${sale.bannerUrl}" class="flash-list-banner" th:alt="${sale.name}"/>
@@ -74,7 +87,7 @@
               </td>
             </tr>
             <tr th:if="${#lists.isEmpty(sales)}">
-              <td colspan="5"><div class="empty-state"><i class="bi bi-lightning-charge"></i>Chưa có chương trình Flash Sale nào</div></td>
+              <td colspan="6"><div class="empty-state"><i class="bi bi-lightning-charge"></i>Chưa có chương trình Flash Sale nào</div></td>
             </tr>
           </tbody>
         </table>

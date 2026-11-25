@@ -5,9 +5,17 @@ import com.luminous.model.Role;
 import com.luminous.model.User;
 import com.luminous.repository.RoleRepository;
 import com.luminous.repository.UserRepository;
+import com.luminous.security.CustomUserDetails;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
+import jakarta.servlet.http.HttpSession;
 import java.time.DateTimeException;
 import java.time.LocalDate;
 import java.util.UUID;
@@ -82,25 +90,35 @@ public class AuthService {
     }
 
     /**
-     * Dang nhap Google: tim theo email, co roi thi lien ket tai khoan
-     * cu (khong tao trung), chua co thi tao tai khoan CUSTOMER moi.
+     * Session key ghi y dinh lien ket: GoogleLinkController dat truoc khi
+     * chuyen sang Google, CustomOidcUserService / CustomOAuth2UserService
+     * doc o callback de biet phai lien ket vao tai khoan DANG DANG NHAP
+     * thay vi tim/tao theo email (xem resolveOAuthUser).
+     */
+    public static final String GOOGLE_LINK_USER_ID = "GOOGLE_LINK_USER_ID";
+    /** Session key bao lien ket vua xong, de success handler dua ve Ho so. */
+    public static final String GOOGLE_LINKED = "GOOGLE_LINKED";
+
+    /**
+     * Dang nhap Google: tim theo sub roi theo email, co roi thi lien ket
+     * (luu googleProviderId/googleEmail, GIU NGUYEN provider goc va tai
+     * khoan cu), chua co thi tao tai khoan CUSTOMER moi.
+     * Tim theo sub TRUOC email: tai khoan LOCAL lien ket Gmail khac email
+     * dang nhap van dang nhap dung tai khoan cu, khong tao trung.
      */
     @Transactional
     public User findOrCreateOAuthUser(String provider, String providerId,
                                      String rawEmail, String name, String pictureUrl) {
         String email = VerificationService.normalize(rawEmail);
-        User user = users.findByEmail(email).orElse(null);
+        User user = providerId == null ? null
+                : users.findByGoogleProviderId(providerId)
+                        .orElseGet(() -> users.findByProviderAndProviderId("GOOGLE", providerId)
+                                .orElse(null));
+        if (user == null) {
+            user = users.findByEmail(email).orElse(null);
+        }
         if (user != null) {
-            if (user.getProvider() == null || user.getProvider().isBlank()) {
-                user.setProvider(provider);
-            }
-            if (user.getProviderId() == null && providerId != null) {
-                user.setProviderId(providerId);
-            }
-            if ((user.getAvtUrl() == null || user.getAvtUrl().isBlank())
-                    && pictureUrl != null && !pictureUrl.isBlank()) {
-                user.setAvtUrl(pictureUrl);
-            }
+            linkGoogleFields(user, providerId, email, pictureUrl);
             return users.save(user);
         }
         Role customer = roles.findByName("ROLE_CUSTOMER")
@@ -115,10 +133,151 @@ public class AuthService {
         created.setPassword(passwords.encode(UUID.randomUUID().toString()));
         created.setProvider(provider);
         created.setProviderId(providerId);
+        created.setGoogleProviderId(providerId);
+        created.setGoogleEmail(email);
         created.setAvtUrl(pictureUrl);
         created.setPointBalance(0);
         created.setIsActive(true);
         return users.save(created);
+    }
+
+    /**
+     * Lien ket Gmail vao tai khoan DANG DANG NHAP (nut "Lien ket Google" o
+     * Ho so). Khong doi email dang nhap, khong tao tai khoan moi. DOI
+     * GMAIL DUOC: tai khoan da lien ket Gmail cu thi lien ket Gmail moi se
+     * thay the Gmail cu (ghi de googleProviderId/googleEmail).
+     * Gmail da lien ket voi tai khoan khac (theo sub) thi bao loi thay vi
+     * cuop lien ket. Gmail dang la email DANG NHAP cua tai khoan khac thi
+     * cung bao loi: neu cho phep, lan dang nhap Google sau se ve tai khoan
+     * nay thay vi tai khoan chu cua email do.
+     */
+    @Transactional
+    public User linkGoogleToUser(Integer userId, String providerId, String rawEmail, String pictureUrl) {
+        User user = users.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy tài khoản"));
+        User owner = providerId == null ? null
+                : users.findByGoogleProviderId(providerId)
+                        .orElseGet(() -> users.findByProviderAndProviderId("GOOGLE", providerId)
+                                .orElse(null));
+        if (owner != null && !owner.getId().equals(user.getId())) {
+            throw new IllegalArgumentException(
+                    "Gmail này đã được liên kết với một tài khoản Luminous khác");
+        }
+        String email = VerificationService.normalize(rawEmail);
+        User emailOwner = email == null ? null : users.findByEmail(email).orElse(null);
+        if (emailOwner != null && !emailOwner.getId().equals(user.getId())
+                && emailOwner.getGoogleProviderId() != null
+                && !emailOwner.getGoogleProviderId().isBlank()) {
+            // Gmail nay da la danh tinh Google cua tai khoan khac (da lien ket
+            // Google roi): cho doi thi lan dang nhap Google sau cua tai khoan
+            // do se ve nham tai khoan nay. Con neu tai khoan kia chi co Gmail
+            // nay lam email DANG NHAP (chua lien ket Google bao gio) thi CHO
+            // DOI: Google vua xac thuc chinh chu tai khoan dang dang nhap la
+            // chu cua Gmail nay, tai khoan kia van dang nhap bang mat khau
+            // voi email do binh thuong (no chua tung co dang nhap Google).
+            throw new IllegalArgumentException(
+                    "Gmail này đã được liên kết Google với một tài khoản Luminous khác. "
+                            + "Hãy đăng nhập bằng tài khoản đó rồi hủy liên kết trước");
+        }
+        linkGoogleFields(user, providerId, email, pictureUrl);
+        return users.save(user);
+    }
+
+    /** Huy lien ket Gmail: chi tai khoan LOCAL (con dang nhap bang mat khau). Tra ve user da luu de controller kiem tra lai. */
+    @Transactional
+    public User unlinkGoogle(Integer userId) {
+        User user = users.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy tài khoản"));
+        if (!"LOCAL".equals(user.getProvider())) {
+            throw new IllegalArgumentException(
+                    "Tài khoản tạo bằng Google không hủy liên kết được, hãy đặt mật khẩu trước");
+        }
+        user.setGoogleProviderId(null);
+        user.setGoogleEmail(null);
+        return users.save(user);
+    }
+
+    /**
+     * Lam moi principal trong phien sau khi huy/doi lien ket: DB da doi
+     * nhung principal trong SecurityContext van giu ban User luc dang nhap,
+     * cho nao doc thang principal se hien sai (vi du huy xong reload van
+     * thay "Da lien ket"). Tai lai User tu DB roi thay Authentication hien
+     * tai bang principal moi; trang Ho so tu no cung tai lai tu DB.
+     */
+    public void refreshSessionPrincipal(Integer userId) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !(auth.getPrincipal() instanceof CustomUserDetails)) {
+            return;
+        }
+        users.findById(userId).ifPresent(user -> {
+            CustomUserDetails details = new CustomUserDetails(user);
+            SecurityContextHolder.getContext().setAuthentication(
+                    new UsernamePasswordAuthenticationToken(details, null, details.getAuthorities()));
+        });
+    }
+
+    /**
+     * Diem vao duy nhat cua ca 2 service OAuth2 (OIDC + thuong): neu
+     * session dang co y dinh lien ket thi lien ket vao tai khoan do, neu
+     * khong thi dang nhap / tao nhu cu. Loi lien ket doi sang
+     * OAuth2AuthenticationException de failure handler dua ve Ho so thay
+     * vi roi 500.
+     */
+    @Transactional
+    public User resolveOAuthUser(String provider, String providerId,
+                                String rawEmail, String name, String pictureUrl) {
+        Integer linkUserId = linkUserIdFromSession();
+        if (linkUserId != null) {
+            try {
+                User linked = linkGoogleToUser(linkUserId, providerId, rawEmail, pictureUrl);
+                HttpSession session = currentSession();
+                if (session != null) {
+                    session.removeAttribute(GOOGLE_LINK_USER_ID);
+                    session.setAttribute(GOOGLE_LINKED, Boolean.TRUE);
+                }
+                return linked;
+            } catch (IllegalArgumentException e) {
+                HttpSession session = currentSession();
+                if (session != null) {
+                    session.removeAttribute(GOOGLE_LINKED);
+                }
+                throw new OAuth2AuthenticationException(e.getMessage());
+            }
+        }
+        return findOrCreateOAuthUser(provider, providerId, rawEmail, name, pictureUrl);
+    }
+
+    /** Ghi thong tin Gmail lien ket len user, giu nguyen provider goc. */
+    private void linkGoogleFields(User user, String providerId, String email, String pictureUrl) {
+        if (providerId != null && !providerId.isBlank()) {
+            user.setGoogleProviderId(providerId);
+            if ("GOOGLE".equals(user.getProvider())) {
+                user.setProviderId(providerId);
+            }
+        }
+        if (email != null && !email.isBlank()) {
+            user.setGoogleEmail(email);
+        }
+        if ((user.getAvtUrl() == null || user.getAvtUrl().isBlank())
+                && pictureUrl != null && !pictureUrl.isBlank()) {
+            user.setAvtUrl(pictureUrl);
+        }
+    }
+
+    private Integer linkUserIdFromSession() {
+        HttpSession session = currentSession();
+        if (session == null) {
+            return null;
+        }
+        Object value = session.getAttribute(GOOGLE_LINK_USER_ID);
+        return value instanceof Integer id ? id : null;
+    }
+
+    private HttpSession currentSession() {
+        if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attrs) {
+            return attrs.getRequest().getSession(false);
+        }
+        return null;
     }
 
     @Transactional

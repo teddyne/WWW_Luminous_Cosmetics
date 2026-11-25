@@ -154,7 +154,8 @@ public class AdminCustomerService {
                             review.getComment(),
                             review.getCreatedAt(),
                             Boolean.TRUE.equals(review.getIsVisible()),
-                            Boolean.TRUE.equals(review.getIsAnonymous()));
+                            Boolean.TRUE.equals(review.getIsAnonymous()),
+                            review.getAdminReply());
                 })
                 .toList();
     }

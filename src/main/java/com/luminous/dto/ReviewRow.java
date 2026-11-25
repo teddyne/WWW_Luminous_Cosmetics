@@ -11,5 +11,6 @@ public record ReviewRow(
         String comment,
         LocalDateTime createdAt,
         boolean visible,
-        boolean anonymous) {
+        boolean anonymous,
+        String adminReply) {
 }

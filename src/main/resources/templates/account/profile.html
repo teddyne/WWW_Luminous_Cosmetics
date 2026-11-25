@@ -15,6 +15,10 @@
         <div th:if="${phoneChanged}" class="alert alert-success" th:text="'Đã đổi số điện thoại thành ' + ${phoneChanged} + '.'">Đã đổi số.</div>
         <div th:if="${phoneError}" class="alert alert-danger" th:text="${phoneError}">Lỗi đổi số.</div>
 
+        <div th:if="${param.linked != null and param.linked[0] == 'google'}" class="alert alert-success">Đã liên kết Gmail với tài khoản này.</div>
+        <div th:if="${param.unlinked != null and param.unlinked[0] == 'google'}" class="alert alert-success">Đã hủy liên kết Gmail.</div>
+        <div th:if="${param.linkError != null}" class="alert alert-danger" th:text="${param.linkError[0]}">Không liên kết được Gmail.</div>
+
         <div class="account-grid-2">
           <!-- Thong tin tai khoan (giong hinh mau) -->
           <section class="account-card">
@@ -22,11 +26,10 @@
             <p class="account-subtitle">Quản lý thông tin hồ sơ để bảo mật tài khoản</p>
 
             <div class="profile-avatar-box">
-              <span class="account-avatar" th:if="${user.avtUrl != null}">
-                <img th:src="${user.avtUrl}" alt="Ảnh đại diện"/>
+              <span class="account-avatar">
+                <span class="account-avatar-initial" th:text="${user.avatarInitial()}">N</span>
+                <img th:if="${user.avtUrl != null and !#strings.isEmpty(user.avtUrl)}" th:src="${user.avtUrl}" alt="Ảnh đại diện" onerror="this.remove()"/>
               </span>
-              <span class="account-avatar account-avatar-initial" th:if="${user.avtUrl == null}"
-                    th:text="${#strings.substring(user.fullName, 0, 1)}">N</span>
               <form th:action="@{/account/profile/avatar}" method="post" enctype="multipart/form-data" class="mt-2">
                 <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
                 <label class="form-label small text-muted mb-1" for="avatarInput">Tải ảnh của bạn</label>
@@ -150,12 +153,22 @@
               <p class="account-subtitle">Liên kết để đăng nhập nhanh bằng Google lần sau.</p>
               <div class="profile-row">
                 <span class="profile-social-icon google"><i class="bi bi-google"></i></span>
-                <div class="profile-row-label"><strong>Google</strong></div>
-                <span th:if="${user.provider == 'GOOGLE'}" class="profile-link-badge">Đã liên kết</span>
-                <span th:if="${user.provider != 'GOOGLE'}" class="profile-link-badge not-linked">Chưa liên kết</span>
-                <a th:href="${oauthEnabled} ? @{/oauth2/authorization/google} : @{/auth/oauth-chua-cau-hinh}" class="btn btn-outline-lum btn-sm">Cập nhật</a>
+                <div class="profile-row-label">
+                  <strong>Google</strong>
+                  <small th:if="${user.googleEmail != null}" th:text="${user.googleEmail}">gmail</small>
+                </div>
+                <div class="profile-row-actions">
+                  <span th:if="${user.googleLinked}" class="profile-link-badge">Đã liên kết</span>
+                  <span th:if="${!user.googleLinked}" class="profile-link-badge not-linked">Chưa liên kết</span>
+                  <a th:if="${!user.googleLinked}" th:href="${oauthEnabled} ? @{/account/profile/link-google} : @{/auth/oauth-chua-cau-hinh}" class="btn btn-outline-lum btn-sm">Liên kết</a>
+                  <a th:if="${user.googleLinked and user.provider == 'LOCAL'}" th:href="${oauthEnabled} ? @{/account/profile/link-google} : @{/auth/oauth-chua-cau-hinh}" class="btn btn-outline-lum btn-sm">Đổi Gmail</a>
+                  <form th:if="${user.googleLinked and user.provider == 'LOCAL'}" th:action="@{/account/profile/unlink-google}" method="post" class="d-inline">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                    <button class="btn btn-outline-lum btn-sm" type="submit">Hủy liên kết</button>
+                  </form>
+                </div>
               </div>
-              <p class="text-muted small mb-0 mt-2">Cần cấu hình client-id/secret của Google trong application.properties thì nút liên kết mới chạy thật.</p>
+              <p th:if="${user.googleLinked and user.provider == 'GOOGLE'}" class="text-muted small mb-0 mt-2">Tài khoản tạo bằng Google nên luôn giữ liên kết này.</p>
             </section>
           </div>
         </div>

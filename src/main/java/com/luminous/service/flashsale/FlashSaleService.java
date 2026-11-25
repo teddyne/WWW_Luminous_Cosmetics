@@ -306,6 +306,29 @@ public class FlashSaleService {
         invalidatePriceCache();
     }
 
+    /** Ket qua xoa nhieu: so chuong trinh da xoa, so chuong trinh bo qua vi da phat sinh don. */
+    public record BulkDeleteResult(int deleted, int skipped) {
+    }
+
+    /** Xoa nhieu chuong trinh: chuong trinh nao da phat sinh don thi bo qua. */
+    @Transactional
+    public BulkDeleteResult bulkDelete(List<Integer> ids) {
+        int deleted = 0;
+        int skipped = 0;
+        for (Integer id : ids) {
+            if (!sales.existsById(id)) {
+                continue;
+            }
+            try {
+                delete(id);
+                deleted++;
+            } catch (IllegalArgumentException e) {
+                skipped++;
+            }
+        }
+        return new BulkDeleteResult(deleted, skipped);
+    }
+
     public void invalidatePriceCache() {
         priceCacheAt = 0;
     }

@@ -4,7 +4,6 @@ import com.luminous.dto.FlashSaleCard;
 import com.luminous.dto.ProductCard;
 import com.luminous.model.FlashSale;
 import com.luminous.model.enums.CategoryStatus;
-import com.luminous.repository.blog.ArticleRepository;
 import com.luminous.repository.category.CategoryRepository;
 import com.luminous.service.flashsale.FlashSaleCardBuilder;
 import com.luminous.service.flashsale.FlashSaleService;
@@ -23,16 +22,13 @@ import java.util.stream.Collectors;
 public class HomeController {
     private final ProductService productService;
     private final CategoryRepository categories;
-    private final ArticleRepository articles;
     private final FlashSaleService flashSales;
     private final FlashSaleCardBuilder flashCardBuilder;
 
     public HomeController(ProductService productService, CategoryRepository categories,
-                          ArticleRepository articles, FlashSaleService flashSales,
-                          FlashSaleCardBuilder flashCardBuilder) {
+                          FlashSaleService flashSales, FlashSaleCardBuilder flashCardBuilder) {
         this.productService = productService;
         this.categories = categories;
-        this.articles = articles;
         this.flashSales = flashSales;
         this.flashCardBuilder = flashCardBuilder;
     }
@@ -87,8 +83,6 @@ public class HomeController {
             model.addAttribute("countdownTarget", live ? flashSale.get().getEndAt() : flashSale.get().getStartAt());
             model.addAttribute("countdownLabel", live ? "Kết thúc sau" : "Bắt đầu sau");
         }
-        model.addAttribute("latestArticles", articles.findByIsPublishedTrueOrderByPublishedAtDesc()
-                .stream().limit(4).toList());
         // So lieu that cho khoi "Ve chung toi" tren trang chu.
         List<ProductCard> allCards = productService.allActiveCards();
         double avgRating = allCards.stream()

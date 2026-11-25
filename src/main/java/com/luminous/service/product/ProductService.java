@@ -109,7 +109,8 @@ public class ProductService {
                     media.stream().filter(m -> "IMAGE".equals(m.getMediaType()))
                             .map(com.luminous.model.ReviewMedia::getMediaUrl).toList(),
                     media.stream().filter(m -> "VIDEO".equals(m.getMediaType()))
-                            .map(com.luminous.model.ReviewMedia::getMediaUrl).toList());
+                            .map(com.luminous.model.ReviewMedia::getMediaUrl).toList(),
+                    r.getAdminReply(), r.getRepliedAt());
         }).toList();
         return new PageImpl<>(views, pageable, result.getTotalElements());
     }

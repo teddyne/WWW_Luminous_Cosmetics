@@ -130,6 +130,10 @@ a:hover { color: var(--green-dark); }
 .admin-action-btn:hover { border-color: var(--green); color: var(--green-dark); background: var(--green-soft); }
 .admin-action-btn.danger { color: var(--red); border-color: #fecdd3; }
 .admin-action-btn.danger:hover { border-color: var(--red); color: var(--red); background: #fff1f2; }
+.admin-action-btn.replied { color: var(--green-dark); border-color: var(--green); background: var(--green-soft); }
+.reply-review-summary { background: #f8f9fa; border-radius: 10px; padding: 12px 14px; }
+.reply-review-summary .stars { color: #f5a623; margin: 4px 0; }
+.reply-review-summary p { font-size: 14px; line-height: 1.6; }
 
 .badge-status { font-weight: 600; font-size: 12px; padding: 6px 11px; border-radius: 999px; white-space: nowrap; }
 .st-PENDING { background: #fef3c7; color: #92400e; }
@@ -300,6 +304,7 @@ a:hover { color: var(--green-dark); }
 }
 .variant-row .form-label, .attribute-row .form-label { font-size: 12px; font-weight: 600; margin-bottom: 4px; }
 .variant-row .form-control-color { width: 44px; padding: 2px; }
+.variant-image-preview { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; border: 1px solid #e5e9e5; background: #f8faf8; flex-shrink: 0; }
 
 /* ---------- Flash Sale (admin) ---------- */
 .flash-list-banner { width: 64px; height: 40px; object-fit: cover; border-radius: 8px; flex-shrink: 0; }

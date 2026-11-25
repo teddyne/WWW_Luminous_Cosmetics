@@ -58,6 +58,32 @@ public class FileStorageService {
         return categoryId + "-" + categorySlug + "/" + productId;
     }
 
+    /**
+     * Anh rieng cua 1 bien the (mau son, dung tich...): luu chung thu muc
+     * images cua san pham nhung ten file rieng "variant-{thu tu}-{thoi gian}"
+     * de khong de len anh chinh image_1, image_2... cua san pham va khong
+     * de len anh bien the khac khi tai len lai. Chi nhan anh, toi da 5MB.
+     */
+    public String storeVariantImage(MultipartFile file, Category category, Integer productId,
+                                    int variantIndex) {
+        if (file == null || file.isEmpty()) {
+            return null;
+        }
+        String extension = checkedExtension(file);
+        String fileName = "variant-" + (variantIndex + 1) + "-" + System.currentTimeMillis()
+                + "." + extension;
+        String folder = productMediaFolder(category, productId) + "/images";
+        try {
+            Path dir = Paths.get(productMediaDir, folder);
+            Files.createDirectories(dir);
+            Path target = dir.resolve(fileName);
+            file.transferTo(target);
+            return "/products/" + folder + "/" + fileName;
+        } catch (IOException e) {
+            throw new IllegalStateException("Không lưu được ảnh biến thể", e);
+        }
+    }
+
     public String store(MultipartFile file, String folder, String baseName) {
         if (file == null || file.isEmpty()) {
             return null;

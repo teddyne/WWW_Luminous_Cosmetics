@@ -160,4 +160,33 @@ public class AdminFlashSaleController {
         }
         return "redirect:/admin/flash-sales";
     }
+
+    @PostMapping("/bulk")
+    public String bulk(@RequestParam(required = false) List<Integer> ids,
+                       @RequestParam String bulkAction,
+                       RedirectAttributes redirect) {
+        if (ids == null || ids.isEmpty()) {
+            redirect.addFlashAttribute("toast", "Chưa chọn chương trình nào");
+            redirect.addFlashAttribute("toastType", "error");
+            return "redirect:/admin/flash-sales";
+        }
+        if (!"delete".equals(bulkAction)) {
+            redirect.addFlashAttribute("toast", "Thao tác không hợp lệ");
+            redirect.addFlashAttribute("toastType", "error");
+            return "redirect:/admin/flash-sales";
+        }
+        FlashSaleService.BulkDeleteResult result = service.bulkDelete(ids);
+        if (result.deleted() == 0) {
+            redirect.addFlashAttribute("toast", "Không xóa được chương trình nào vì đã phát sinh đơn hàng");
+            redirect.addFlashAttribute("toastType", "error");
+        } else {
+            String msg = "Đã xóa " + result.deleted() + " chương trình Flash Sale";
+            if (result.skipped() > 0) {
+                msg += ", " + result.skipped() + " chương trình đã phát sinh đơn nên không xóa được";
+            }
+            redirect.addFlashAttribute("toast", msg);
+            redirect.addFlashAttribute("toastType", "success");
+        }
+        return "redirect:/admin/flash-sales";
+    }
 }

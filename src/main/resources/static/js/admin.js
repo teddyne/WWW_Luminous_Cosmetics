@@ -99,6 +99,32 @@ function confirmBulkDelete() {
   new bootstrap.Modal(document.getElementById("confirmModal")).show();
 }
 
+/* Modal phan hoi danh gia (admin/reviews): dataset lay tu nut but o moi
+   dong (id, ten khach, ten san pham, sao, noi dung, phan hoi cu). */
+function openReplyModal(dataset) {
+  var form = document.getElementById("replyForm");
+  if (!form || !dataset) return;
+  var id = dataset.id;
+  form.setAttribute("action", "/admin/reviews/" + id + "/reply");
+  var customer = document.getElementById("replyCustomer");
+  if (customer) customer.textContent = dataset.customer || "";
+  var product = document.getElementById("replyProduct");
+  if (product) product.textContent = dataset.product || "";
+  var stars = document.getElementById("replyStars");
+  if (stars) {
+    var n = parseInt(dataset.rating || "0", 10);
+    stars.textContent = "★".repeat(Math.max(0, Math.min(5, n)))
+      + "☆".repeat(5 - Math.max(0, Math.min(5, n)));
+  }
+  var comment = document.getElementById("replyComment");
+  if (comment) comment.textContent = dataset.comment || "";
+  var replyText = document.getElementById("replyText");
+  if (replyText) replyText.value = dataset.reply || "";
+  var clearBtn = document.getElementById("replyClearBtn");
+  if (clearBtn) clearBtn.style.display = dataset.reply ? "" : "none";
+  new bootstrap.Modal(document.getElementById("replyModal")).show();
+}
+
 function openCategoryModal(action, id, name, description, status, version) {
   var form = document.getElementById("categoryModalForm");
   var title = document.getElementById("categoryModalTitle");

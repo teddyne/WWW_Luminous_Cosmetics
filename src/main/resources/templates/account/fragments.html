@@ -4,12 +4,12 @@
 
 <aside th:fragment="sidebar(active)" class="account-sidebar">
   <div class="account-user">
-    <span class="account-avatar" th:if="${currentUser != null and currentUser.user.avtUrl != null}">
-      <img th:src="${currentUser.user.avtUrl}" alt="Ảnh đại diện"/>
+    <span class="account-avatar">
+      <span class="account-avatar-initial"
+            th:text="${currentUser != null ? currentUser.user.avatarInitial() : '?'}">N</span>
+      <img th:if="${currentUser != null and currentUser.user.avtUrl != null}"
+           th:src="${currentUser.user.avtUrl}" alt="Ảnh đại diện" onerror="this.remove()"/>
     </span>
-    <span class="account-avatar account-avatar-initial"
-          th:if="${currentUser == null or currentUser.user.avtUrl == null}"
-          th:text="${currentUser != null ? #strings.substring(currentUser.fullName(), 0, 1) : '?'}">N</span>
     <div class="account-user-info">
       <strong th:text="${currentUser != null ? currentUser.fullName() : 'Tài khoản'}">Tên người dùng</strong>
       <a th:href="@{/account/profile}" class="account-edit-link">

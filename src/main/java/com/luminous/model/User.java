@@ -58,6 +58,38 @@ public class User {
     @Column(name = "providerId", length = 255)
     private String providerId;
 
+    /**
+     * Gmail da lien ket (khi tai khoan LOCAL bam "Lien ket Google" o Ho so).
+     * TACH RIENG khoi provider/providerId (chi ghi cach TAO tai khoan) vi
+     * email Google lien ket co the KHAC email dang nhap cua tai khoan: neu
+     * ghi de provider thi lan dang nhap Google sau lai tim theo email ma
+     * khong thay, tao them tai khoan moi - dung loi dang sua.
+     */
+    @Column(name = "googleProviderId", length = 255, unique = true)
+    private String googleProviderId;
+
+    /** Email Gmail da lien ket, hien o Ho so de biet dang lien ket voi Gmail nao. */
+    @Column(name = "googleEmail", length = 100)
+    private String googleEmail;
+
+    /** Da lien ket Google hay chua: tao bang Google, hoac LOCAL da lien ket sau. */
+    public boolean isGoogleLinked() {
+        return "GOOGLE".equals(provider) || (googleProviderId != null && !googleProviderId.isBlank());
+    }
+
+    /**
+     * Chu cai dau lam anh dai dien: anh Google/anh tai len co the khong hien
+     * duoc (link het han, mang chan), chu cai thi luon hien. Lay chu dau cua
+     * ho ten, neu khong co thi chu dau cua email.
+     */
+    public String avatarInitial() {
+        String name = fullName != null && !fullName.isBlank() ? fullName.trim() : email;
+        if (name == null || name.isBlank()) {
+            return "?";
+        }
+        return name.substring(0, 1).toUpperCase(java.util.Locale.ROOT);
+    }
+
     @Column(name = "skinQuizAsked", nullable = false)
     private Boolean skinQuizAsked = false;
 

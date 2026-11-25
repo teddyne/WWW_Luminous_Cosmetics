@@ -26,6 +26,7 @@ import com.luminous.repository.order.PointTransactionRepository;
 import com.luminous.repository.product.ProductVariantRepository;
 import com.luminous.repository.voucher.VoucherRepository;
 import com.luminous.service.admin.ShopSettingsService;
+import com.luminous.service.ai.AiOrderDraftService;
 import com.luminous.service.flashsale.FlashSaleService;
 import com.luminous.service.notification.NotificationService;
 import com.luminous.service.product.ProductCacheService;
@@ -65,6 +66,7 @@ public class CheckoutService {
     private final ProductCacheService productCache;
     private final FlashSaleService flashSales;
     private final ShopSettingsService settings;
+    private final AiOrderDraftService draftService;
 
     public CheckoutService(CartService cartService,
                            CartRepository carts,
@@ -82,7 +84,8 @@ public class CheckoutService {
                            IdempotencyService idempotency,
                            ProductCacheService productCache,
                            FlashSaleService flashSales,
-                           ShopSettingsService settings) {
+                           ShopSettingsService settings,
+                           AiOrderDraftService draftService) {
         this.cartService = cartService;
         this.carts = carts;
         this.cartItems = cartItems;
@@ -100,6 +103,7 @@ public class CheckoutService {
         this.productCache = productCache;
         this.flashSales = flashSales;
         this.settings = settings;
+        this.draftService = draftService;
     }
 
     /** Phi van chuyen lay tu Cai dat > Van chuyen (mac dinh 30.000đ). */
@@ -199,7 +203,50 @@ public class CheckoutService {
         if (method == null) {
             throw new IllegalArgumentException("Bạn chưa chọn phương thức thanh toán.");
         }
+        List<CartLine> selected = selectedLines(user, selectedVariantIds);
+        if (selected.isEmpty()) {
+            throw new IllegalArgumentException("Các sản phẩm đã chọn không còn trong giỏ hàng.");
+        }
+        return placeOrderLines(user, selected, addressId, deliverySlot, note,
+                usePoints, method, voucherCode, idempotencyKey, expectedTotal, true);
+    }
 
+    /**
+     * Dat hang tu don nhap AI: don tao thang tu cac dong cua don nhap, khong
+     * doc gio hang va khong xoa gio hang. Don nhap het han hoac da dung roi
+     * thi bao loi; dat xong moi danh dau don nhap da dung.
+     */
+    public PlacedOrder placeOrderFromDraft(User user, Long draftId, jakarta.servlet.http.HttpSession session,
+                                           Integer addressId, String deliverySlot, String note,
+                                           int usePoints, PaymentMethod method, String voucherCode,
+                                           String idempotencyKey, BigDecimal expectedTotal) {
+        if (user == null) {
+            throw new IllegalArgumentException("Bạn cần đăng nhập để đặt hàng.");
+        }
+        if (method == null) {
+            throw new IllegalArgumentException("Bạn chưa chọn phương thức thanh toán.");
+        }
+        AiOrderDraftService.DraftView draft = draftService.loadForCheckout(draftId, user, session);
+        List<CartLine> lines = draftService.draftLines(draft);
+        if (lines.isEmpty()) {
+            throw new IllegalArgumentException("Các sản phẩm trong đơn nháp không còn hàng để đặt.");
+        }
+        PlacedOrder placed = placeOrderLines(user, lines, addressId, deliverySlot, note,
+                usePoints, method, voucherCode, idempotencyKey, expectedTotal, false);
+        draftService.markConfirmed(draftId, user, session);
+        return placed;
+    }
+
+    /**
+     * Phan chung cua 2 luong dat hang (tu gio hang va tu don nhap): kiem tra
+     * kho/voucher/diem, tru kho, tao don, tru diem. clearCart=true thi xoa cac
+     * mon da dat khoi gio hang (chi luong gio hang).
+     */
+    private PlacedOrder placeOrderLines(User user, List<CartLine> selected,
+                                        Integer addressId, String deliverySlot, String note,
+                                        int usePoints, PaymentMethod method, String voucherCode,
+                                        String idempotencyKey, BigDecimal expectedTotal,
+                                        boolean clearCart) {
         // Dia chi phai la cua chinh khach nay.
         Address address = addresses.findByIdAndUserId(addressId, user.getId())
                 .orElseThrow(() -> new IllegalArgumentException("Địa chỉ giao hàng không hợp lệ."));
@@ -207,10 +254,6 @@ public class CheckoutService {
         // Kiem tra lai kho ngay luc dat (kho co the doi tu luc xem gio).
         // Chi la kiem tra som de bao loi dep; quyet dinh that nam o UPDATE
         // nguyen tu phia duoi (decrementStock).
-        List<CartLine> selected = selectedLines(user, selectedVariantIds);
-        if (selected.isEmpty()) {
-            throw new IllegalArgumentException("Các sản phẩm đã chọn không còn trong giỏ hàng.");
-        }
         for (CartLine line : selected) {
             ProductVariant v = line.card().getVariant();
             if (!line.available()) {
@@ -265,7 +308,7 @@ public class CheckoutService {
         // mo trang checkout; admin doi gia giua chung -> dung lai, bao khach
         // kiem tra lai gio thay vi lang le tinh gia moi.
         if (expectedTotal != null && afterDiscount.compareTo(expectedTotal) != 0) {
-            throw new IllegalArgumentException("Giá sản phẩm đã thay đổi, vui lòng kiểm tra lại giỏ hàng trước khi đặt.");
+            throw new IllegalArgumentException("Giá sản phẩm đã thay đổi, vui lòng kiểm tra lại trước khi đặt.");
         }
 
         // Chong trung: giu khoa truoc khi tao don. Request lap lai cung khoa
@@ -369,11 +412,14 @@ public class CheckoutService {
             pointTransactions.save(pt);
         }
 
-        // Xoa cac mon da dat khoi gio hang.
-        Cart cart = carts.findByUserId(user.getId()).orElse(null);
-        if (cart != null) {
-            for (CartLine line : selected) {
-                cartItems.deleteByCartIdAndVariantId(cart.getId(), line.card().getVariant().getId());
+        // Luong gio hang: xoa cac mon da dat khoi gio hang. Luong don nhap
+        // khong dung gio hang nen khong xoa gi.
+        if (clearCart) {
+            Cart cart = carts.findByUserId(user.getId()).orElse(null);
+            if (cart != null) {
+                for (CartLine line : selected) {
+                    cartItems.deleteByCartIdAndVariantId(cart.getId(), line.card().getVariant().getId());
+                }
             }
         }
 

@@ -96,6 +96,16 @@ public class ProductForm {
         @NotNull(message = "Số lượng không được để trống")
         @Min(value = 0, message = "Số lượng không được âm")
         private Integer stockQuantity = 0;
+
+        /**
+         * Anh rieng cua bien the (vi du anh mau son): hien lam anh swatch
+         * o trang chi tiet khi chon mau. Nhan file upload (uu tien) hoac
+         * link anh dan san; de trong = dung anh chung cua san pham.
+         * Cot ProductVariant.imgUrl da co san, truoc day form khong co
+         * truong nay nen admin khong nhap duoc.
+         */
+        @Size(max = 500, message = "Đường dẫn ảnh biến thể tối đa 500 ký tự")
+        private String imageUrl;
     }
 
     @Getter

@@ -11,11 +11,13 @@ import java.util.Map;
 
 /**
  * Dang nhap bang Google (OAuth2 thuong, khong qua OIDC). Luong:
- * Google tra ve email -> tim tai khoan theo email, co roi thi lien ket
- * (luu provider/providerId), chua co thi tao tai khoan CUSTOMER moi
- * (xem AuthService.findOrCreateOAuthUser). Mat khau cua tai khoan OAuth2
- * la chuoi ngau nhien da BCrypt, khong ai biet, chi dang nhap duoc bang
- * Google hoac dat lai mat khau qua email.
+ * Google tra ve email -> tim tai khoan theo sub/email, co roi thi lien ket
+ * (luu googleProviderId/googleEmail, giu tai khoan cu), chua co thi tao
+ * tai khoan CUSTOMER moi (xem AuthService.resolveOAuthUser). Neu nguoi
+ * dung bam "Lien ket Google" o Ho so thi lien ket vao tai khoan dang
+ * dang nhap, khong tao tai khoan moi du Gmail co khac email dang nhap.
+ * Mat khau cua tai khoan OAuth2 la chuoi ngau nhien da BCrypt, khong ai
+ * biet, chi dang nhap duoc bang Google hoac dat lai mat khau qua email.
  *
  * CHU Y: Google dang nhap that qua OIDC (scope openid) nen service nay
  * chi la du phong; luong chinh chay qua CustomOidcUserService (gan vao
@@ -48,10 +50,17 @@ public class CustomOAuth2UserService extends DefaultOAuth2UserService {
             throw new OAuth2AuthenticationException(
                     "Tài khoản Google không chia sẻ email, không tạo được tài khoản Luminous");
         }
+        if (providerId == null || providerId.isBlank()) {
+            throw new OAuth2AuthenticationException(
+                    "Google không trả về mã định danh tài khoản (sub), không liên kết được");
+        }
 
-        User user = authService.findOrCreateOAuthUser("GOOGLE", providerId, email, name, picture);
+        User user = authService.resolveOAuthUser("GOOGLE", providerId, email, name, picture);
         String nameAttributeKey = userRequest.getClientRegistration()
                 .getProviderDetails().getUserInfoEndpoint().getUserNameAttributeName();
+        if (nameAttributeKey == null || nameAttributeKey.isBlank()) {
+            nameAttributeKey = "sub";
+        }
         return new CustomOAuth2User(user, attributes, nameAttributeKey);
     }
 

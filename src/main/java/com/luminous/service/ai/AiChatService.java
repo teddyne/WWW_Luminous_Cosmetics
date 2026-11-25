@@ -18,7 +18,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.core.io.ByteArrayResource;
 import org.springframework.stereotype.Service;
 import org.springframework.util.MimeTypeUtils;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
@@ -44,6 +43,9 @@ public class AiChatService {
 
     private volatile String lastGeminiError;
 
+    /** So lan goi Gemini toi da cho 1 cau hoi khi gap loi tam thoi (503/429). */
+    private static final int MAX_GEMINI_ATTEMPTS = 3;
+
     private static final String SYSTEM_PROMPT = """
             Bạn là trợ lý AI của shop mỹ phẩm Luminous, trả lời bằng tiếng Việt có đầy đủ dấu, ngắn gọn và thân thiện.
             Quy tắc bắt buộc:
@@ -51,6 +53,7 @@ public class AiChatService {
             - Giá, tồn kho, thành phần và đánh giá chỉ lấy từ kết quả tool gọi vào DB, không tự bịa.
             - Chỉ gợi ý sản phẩm có trong shop Luminous. Nếu khách hỏi sản phẩm shop không bán thì nói rõ shop không bán sản phẩm đó, rồi gợi ý sản phẩm tương tự của Luminous nếu có.
             - Thêm vào giỏ chưa phải đặt hàng. Chỉ soạn đơn nháp khi khách đồng ý, đơn nháp hết hạn sau 30 phút và không phải đơn hàng thật. Không bao giờ tự tạo đơn hàng thật.
+            - Đơn nháp chỉ gồm đúng sản phẩm khách đang hỏi hoặc yêu cầu đặt trong cuộc trò chuyện này, không lấy thêm sản phẩm trong giỏ hàng. Khi khách muốn đặt hàng một sản phẩm thì gọi createDraftOrder với đúng id sản phẩm đó, không thêm sản phẩm vào giỏ hàng trước. Chỉ thêm vào giỏ khi khách nói rõ muốn thêm vào giỏ.
             - Tra cứu đơn hàng chỉ được khi khách đã đăng nhập, và chỉ tra đơn của đúng tài khoản đó.
             - Không đưa ra chẩn đoán y tế. Tư vấn mỹ phẩm chỉ ở mức tham khảo, khuyên khách thử trước ở vùng da nhỏ nếu da nhạy cảm.
             - Trả lời cả những câu trò chuyện ngắn (chào hỏi, hỏi giờ, cảm ơn, tạm biệt) một cách thân thiện, rồi gợi ý hỗ trợ tiếp về shop. Khi khách hỏi giờ/ngày thì trả lời bằng thời gian hiện tại ở dưới, không nói là không biết.
@@ -70,6 +73,16 @@ public class AiChatService {
 
     public ChatReply processMessage(User user, HttpSession session, String message,
                                     AiImageService.ImageData image) {
+        return processMessage(user, session, message, image, false);
+    }
+
+    /**
+     * userAlreadySaved=true khi luong stream da luu tin USER roi (nhanh
+     * dong bo trong stream): khong luu lai lan 2 keo lich su chat hien
+     * trung tin nhan cua khach.
+     */
+    ChatReply processMessage(User user, HttpSession session, String message,
+                             AiImageService.ImageData image, boolean userAlreadySaved) {
         String sessionId = session.getId();
         Integer userId = user != null ? user.getId() : null;
         ChatReply blocked = blockedReply(userId, sessionId);
@@ -77,32 +90,36 @@ public class AiChatService {
             return blocked;
         }
         List<ChatTurn> recentTurns = historyService.history(userId, sessionId, 6);
-        historyService.save(userId, sessionId, "USER", message);
+        if (!userAlreadySaved) {
+            historyService.save(userId, sessionId, "USER", message);
+        }
         ChatClient chatClient = effectiveAiEnabled() ? chatClientProvider.getIfAvailable() : null;
         if (chatClient == null) {
             AiFallbackService.FallbackAnswer fallback = fallbackService.answer(message, user, session);
-            historyService.save(userId, sessionId, "AI", fallback.text());
-            return new ChatReply(fallback.text(), fallback.products(), fallback.draft(), true);
+            String text = withImageNote(fallback.text(), image);
+            historyService.save(userId, sessionId, "AI", text);
+            return new ChatReply(text, fallback.products(), fallback.draft(), true);
         }
         context.begin(user, session);
         try {
-            String ragContext = shouldUseRag(message) ? buildRagContext(message) : "Không có thông tin tham khảo thêm.";
-            String historyText = buildHistoryText(recentTurns);
-            String userText = userTextWithImage(message, image);
-            String finalUserText = userText;
-            var spec = chatClient.prompt()
-                    .system(SYSTEM_PROMPT + currentTimeLine() + historyText
-                            + "\nThông tin tham khảo từ shop (chỉ dùng khi liên quan):\n" + ragContext)
-                    .user(userSpec -> {
-                        userSpec.text(finalUserText);
-                        if (image != null) {
-                            userSpec.media(MimeTypeUtils.parseMimeType(image.mimeType()),
-                                    new ByteArrayResource(image.bytes()));
-                        }
-                    });
-            String reply = spec.call().content();
-            if (reply == null || reply.isBlank()) {
-                throw new IllegalStateException("Trợ lý AI trả về câu trả lời trống");
+            // Chi thu lai khi cau hoi khong dung tool: thu lai cau co tool co
+            // the chay lai tool (them vao gio, tao don nhap) gay trung du lieu.
+            boolean allowRetry = !needsSyncForTools(message);
+            String reply = null;
+            for (int attempt = 1; attempt <= MAX_GEMINI_ATTEMPTS; attempt++) {
+                try {
+                    reply = callGeminiOnce(chatClient, recentTurns, message, image);
+                    break;
+                } catch (Exception e) {
+                    lastGeminiError = e.getMessage();
+                    if (allowRetry && attempt < MAX_GEMINI_ATTEMPTS && isTransientGeminiError(e)) {
+                        log.warn("Gemini tam loi ({}), thu lai lan {}/{}", e.getMessage(),
+                                attempt + 1, MAX_GEMINI_ATTEMPTS);
+                        sleepQuietly(attempt * 1000L);
+                        continue;
+                    }
+                    throw e;
+                }
             }
             lastGeminiError = null;
             historyService.save(userId, sessionId, "AI", reply);
@@ -112,8 +129,9 @@ public class AiChatService {
             log.warn("Loi khi goi Gemini ({}), dung che do tra loi khong dung AI", e.getMessage());
             try {
                 AiFallbackService.FallbackAnswer fallback = fallbackService.answer(message, user, session);
-                saveHistoryQuietly(userId, sessionId, "AI", fallback.text());
-                return new ChatReply(fallback.text(), fallback.products(), fallback.draft(), true);
+                String text = withImageNote(fallback.text(), image);
+                saveHistoryQuietly(userId, sessionId, "AI", text);
+                return new ChatReply(text, fallback.products(), fallback.draft(), true);
             } catch (Exception fallbackError) {
                 log.warn("Khong tra loi du phong duoc: {}", fallbackError.getMessage());
                 return new ChatReply("Xin lỗi, trợ lý AI đang bận. Bạn thử gõ tên sản phẩm, thương hiệu"
@@ -123,6 +141,61 @@ public class AiChatService {
             }
         } finally {
             context.end();
+        }
+    }
+
+    /** 1 lan goi Gemini (khong thu lai): dung prompt + anh + tool cua shop. */
+    private String callGeminiOnce(ChatClient chatClient, List<ChatTurn> recentTurns,
+                                  String message, AiImageService.ImageData image) {
+        String ragContext = shouldUseRag(message) ? buildRagContext(message) : "Không có thông tin tham khảo thêm.";
+        String historyText = buildHistoryText(recentTurns);
+        String userText = userTextWithImage(message, image);
+        String finalUserText = userText;
+        var spec = chatClient.prompt()
+                .system(SYSTEM_PROMPT + currentTimeLine() + historyText
+                        + "\nThông tin tham khảo từ shop (chỉ dùng khi liên quan):\n" + ragContext)
+                .user(userSpec -> {
+                    userSpec.text(finalUserText);
+                    if (image != null) {
+                        // GoogleGenAiChatModel chi nhan media dang byte[] (hoac URI/String):
+                        // truyen ByteArrayResource se vang IllegalArgumentException va roi
+                        // xuong che do fallback khong nhin duoc anh.
+                        userSpec.media(org.springframework.ai.content.Media.builder()
+                                .mimeType(MimeTypeUtils.parseMimeType(image.mimeType()))
+                                .data(image.bytes())
+                                .build());
+                    }
+                });
+        String reply = spec.call().content();
+        if (reply == null || reply.isBlank()) {
+            throw new IllegalStateException("Trợ lý AI trả về câu trả lời trống");
+        }
+        return reply;
+    }
+
+    /**
+     * Loi tam thoi cua Gemini (model qua tai 503, het quota 429...): thu lai
+     * sau cho doi ngan. Loi khac (sai key 401, sai ten model 404, cau hoi
+     * bi chan) thu lai cung khong duoc nen roi xuong fallback ngay.
+     */
+    private boolean isTransientGeminiError(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            String name = t.getClass().getSimpleName();
+            String msg = t.getMessage() == null ? "" : t.getMessage();
+            if (name.equals("ServerException")
+                    || msg.contains("503") || msg.contains("502") || msg.contains("504")
+                    || msg.contains("UNAVAILABLE") || msg.contains("RESOURCE_EXHAUSTED")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void sleepQuietly(long millis) {
+        try {
+            Thread.sleep(millis);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         }
     }
 
@@ -157,15 +230,17 @@ public class AiChatService {
         ChatClient chatClient = effectiveAiEnabled() ? chatClientProvider.getIfAvailable() : null;
         if (chatClient == null) {
             AiFallbackService.FallbackAnswer fallback = fallbackService.answer(message, user, session);
-            historyService.save(userId, sessionId, "AI", fallback.text());
-            sendChunk(emitter, fallback.text());
-            sendDone(emitter, new ChatReply(fallback.text(), fallback.products(), fallback.draft(), true), null);
+            String text = withImageNote(fallback.text(), image);
+            historyService.save(userId, sessionId, "AI", text);
+            sendChunk(emitter, text);
+            sendDone(emitter, new ChatReply(text, fallback.products(), fallback.draft(), true), null);
             emitter.complete();
             return;
         }
         if (needsSyncForTools(message)) {
             try {
-                ChatReply reply = processMessage(user, session, message, image);
+                // runStream da luu tin USER o tren: truyen true de khong luu lai lan 2.
+                ChatReply reply = processMessage(user, session, message, image, true);
                 sendChunk(emitter, reply.reply());
                 sendDone(emitter, reply, null);
             } catch (Exception e) {
@@ -179,62 +254,84 @@ public class AiChatService {
         StringBuilder full = new StringBuilder();
         boolean[] emitted = {false};
         try {
-            String ragContext = shouldUseRag(message) ? buildRagContext(message) : "Không có thông tin tham khảo thêm.";
-            String historyText = buildHistoryText(recentTurns);
-            String userText = userTextWithImage(message, image);
-            String finalUserText = userText;
-            Iterable<String> chunks = chatClient.prompt()
-                    .system(SYSTEM_PROMPT + currentTimeLine() + historyText
-                            + "\nThông tin tham khảo từ shop (chỉ dùng khi liên quan):\n" + ragContext)
-                    .user(userSpec -> {
-                        userSpec.text(finalUserText);
-                        if (image != null) {
-                            userSpec.media(MimeTypeUtils.parseMimeType(image.mimeType()),
-                                    new ByteArrayResource(image.bytes()));
+            int attempt = 0;
+            while (true) {
+                attempt++;
+                full.setLength(0);
+                emitted[0] = false;
+                try {
+                    String ragContext = shouldUseRag(message) ? buildRagContext(message) : "Không có thông tin tham khảo thêm.";
+                    String historyText = buildHistoryText(recentTurns);
+                    String userText = userTextWithImage(message, image);
+                    String finalUserText = userText;
+                    Iterable<String> chunks = chatClient.prompt()
+                            .system(SYSTEM_PROMPT + currentTimeLine() + historyText
+                                    + "\nThông tin tham khảo từ shop (chỉ dùng khi liên quan):\n" + ragContext)
+                            .user(userSpec -> {
+                                userSpec.text(finalUserText);
+                                if (image != null) {
+                                    // Xem ghi chu o processMessage: media phai la byte[], khong dung ByteArrayResource.
+                                    userSpec.media(org.springframework.ai.content.Media.builder()
+                                            .mimeType(MimeTypeUtils.parseMimeType(image.mimeType()))
+                                            .data(image.bytes())
+                                            .build());
+                                }
+                            })
+                            .stream().content()
+                            .toIterable();
+                    for (String chunk : chunks) {
+                        if (chunk == null || chunk.isEmpty()) {
+                            continue;
                         }
-                    })
-                    .stream().content()
-                    .toIterable();
-            for (String chunk : chunks) {
-                if (chunk == null || chunk.isEmpty()) {
-                    continue;
-                }
-                full.append(chunk);
-                emitted[0] = true;
-                if (!sendChunk(emitter, chunk)) {
-                    break;
+                        full.append(chunk);
+                        emitted[0] = true;
+                        if (!sendChunk(emitter, chunk)) {
+                            break;
+                        }
+                    }
+                    String reply = full.toString();
+                    if (reply.isBlank()) {
+                        throw new IllegalStateException("Trợ lý AI trả về câu trả lời trống");
+                    }
+                    lastGeminiError = null;
+                    historyService.save(userId, sessionId, "AI", reply);
+                    sendDone(emitter, new ChatReply(reply, context.lastProducts(), context.lastDraft(), false), null);
+                    emitter.complete();
+                    return;
+                } catch (Exception e) {
+                    lastGeminiError = e.getMessage();
+                    // Chi thu lai khi chua gui chunk nao cho khach: da gui roi
+                    // thi khong the bat dau lai tu dau duoc nua.
+                    if (!emitted[0] && attempt < MAX_GEMINI_ATTEMPTS && isTransientGeminiError(e)) {
+                        log.warn("Gemini tam loi khi stream ({}), thu lai lan {}/{}", e.getMessage(),
+                                attempt + 1, MAX_GEMINI_ATTEMPTS);
+                        sleepQuietly(attempt * 1000L);
+                        continue;
+                    }
+                    log.warn("Loi khi goi Gemini ({}), dung che do tra loi khong dung AI", e.getMessage());
+                    if (!emitted[0]) {
+                        try {
+                            AiFallbackService.FallbackAnswer fallback = fallbackService.answer(message, user, session);
+                            String text = withImageNote(fallback.text(), image);
+                            historyService.save(userId, sessionId, "AI", text);
+                            sendChunk(emitter, text);
+                            sendDone(emitter, new ChatReply(text, fallback.products(), fallback.draft(), true), null);
+                        } catch (Exception fallbackError) {
+                            log.warn("Loi khi tra loi du phong trong stream: {}", fallbackError.getMessage());
+                            sendDone(emitter, null, "Xin lỗi, mình chưa trả lời được lúc này.");
+                        }
+                    } else {
+                        try {
+                            historyService.save(userId, sessionId, "AI", full.toString());
+                            sendDone(emitter, new ChatReply(full.toString(), context.lastProducts(), context.lastDraft(), false), null);
+                        } catch (Exception saveError) {
+                            log.warn("Loi khi luu lich su stream: {}", saveError.getMessage());
+                        }
+                    }
+                    emitter.complete();
+                    return;
                 }
             }
-            String reply = full.toString();
-            if (reply.isBlank()) {
-                throw new IllegalStateException("Trợ lý AI trả về câu trả lời trống");
-            }
-            lastGeminiError = null;
-            historyService.save(userId, sessionId, "AI", reply);
-            sendDone(emitter, new ChatReply(reply, context.lastProducts(), context.lastDraft(), false), null);
-            emitter.complete();
-        } catch (Exception e) {
-            lastGeminiError = e.getMessage();
-            log.warn("Loi khi goi Gemini ({}), dung che do tra loi khong dung AI", e.getMessage());
-            if (!emitted[0]) {
-                try {
-                    AiFallbackService.FallbackAnswer fallback = fallbackService.answer(message, user, session);
-                    historyService.save(userId, sessionId, "AI", fallback.text());
-                    sendChunk(emitter, fallback.text());
-                    sendDone(emitter, new ChatReply(fallback.text(), fallback.products(), fallback.draft(), true), null);
-                } catch (Exception fallbackError) {
-                    log.warn("Loi khi tra loi du phong trong stream: {}", fallbackError.getMessage());
-                    sendDone(emitter, null, "Xin lỗi, mình chưa trả lời được lúc này.");
-                }
-            } else {
-                try {
-                    historyService.save(userId, sessionId, "AI", full.toString());
-                    sendDone(emitter, new ChatReply(full.toString(), context.lastProducts(), context.lastDraft(), false), null);
-                } catch (Exception saveError) {
-                    log.warn("Loi khi luu lich su stream: {}", saveError.getMessage());
-                }
-            }
-            emitter.complete();
         } finally {
             context.end();
         }
@@ -307,6 +404,17 @@ public class AiChatService {
                     : userText + "\n(Khách có đính kèm ảnh để nhờ nhận diện sản phẩm và thành phần trên bao bì.)";
         }
         return userText;
+    }
+
+    /**
+     * Che do tra loi khong dung AI khong nhin duoc anh: neu khach co gui anh
+     * thi noi ro de khach mo ta them, thay vi tra loi nhu the da thay anh.
+     */
+    private String withImageNote(String text, AiImageService.ImageData image) {
+        if (image == null) {
+            return text;
+        }
+        return text + "\n\nLưu ý: lúc này mình chưa xem được ảnh bạn gửi, bạn mô tả thêm giúp mình sản phẩm trong ảnh nhé.";
     }
 
     private boolean shouldUseRag(String message) {

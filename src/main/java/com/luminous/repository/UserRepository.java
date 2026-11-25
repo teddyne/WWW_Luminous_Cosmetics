@@ -21,6 +21,12 @@ public interface UserRepository extends JpaRepository<User, Integer>, JpaSpecifi
 
     Optional<User> findByPhone(String phone);
 
+    /** Tim theo Gmail da lien ket (sub cua Google), ke ca tai khoan LOCAL. */
+    Optional<User> findByGoogleProviderId(String googleProviderId);
+
+    /** Tai khoan tao bang Google (ban cu, googleProviderId con trong). */
+    Optional<User> findByProviderAndProviderId(String provider, String providerId);
+
     boolean existsByEmail(String email);
 
     boolean existsByPhone(String phone);

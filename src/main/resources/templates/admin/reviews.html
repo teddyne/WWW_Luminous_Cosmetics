@@ -62,7 +62,10 @@
                 <div class="admin-sub" th:if="${item.anonymous}">Ẩn danh</div>
               </td>
               <td><span class="stars" th:text="${#strings.repeat('★', item.rating)} + ${#strings.repeat('☆', 5 - item.rating)}">★★★★★</span></td>
-              <td th:text="${item.comment}">Nhận xét</td>
+              <td>
+                <span th:text="${item.comment}">Nhận xét</span>
+                <div class="admin-sub" th:if="${item.adminReply != null}">Đã phản hồi</div>
+              </td>
               <td th:text="${#temporals.format(item.createdAt, 'dd/MM/yyyy')}">01/01/2026</td>
               <td>
                 <span class="badge-status" th:classappend="${item.visible} ? ' st-ACTIVE' : ' st-INACTIVE'"
@@ -70,6 +73,16 @@
               </td>
               <td>
                 <div class="admin-row-actions">
+                  <button type="button" class="admin-action-btn" th:classappend="${item.adminReply != null} ? ' replied'" th:title="${item.adminReply != null} ? 'Sửa phản hồi' : 'Phản hồi đánh giá'"
+                          th:data-id="${item.id}"
+                          th:data-customer="${item.customerName}"
+                          th:data-product="${item.productName}"
+                          th:data-rating="${item.rating}"
+                          th:data-comment="${item.comment}"
+                          th:data-reply="${item.adminReply}"
+                          onclick="openReplyModal(this.dataset)">
+                    <i class="bi bi-pencil"></i>
+                  </button>
                   <form th:action="@{|/admin/reviews/${item.id}/toggle|}" method="post" class="m-0">
                     <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
                     <button type="submit" class="admin-action-btn" th:title="${item.visible} ? 'Ẩn đánh giá' : 'Hiện đánh giá'">
@@ -96,6 +109,36 @@
   </main>
 </div>
 <div th:replace="~{admin/fragments :: confirmModal}"></div>
+
+<div class="modal fade" id="replyModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header border-0 pb-0">
+        <h5 class="modal-title fw-bold">Phản hồi đánh giá</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+      </div>
+      <div class="modal-body">
+        <div class="reply-review-summary">
+          <div><strong id="replyCustomer"></strong> • <span id="replyProduct"></span></div>
+          <div id="replyStars" class="stars"></div>
+          <p id="replyComment" class="mb-0"></p>
+        </div>
+        <form id="replyForm" method="post">
+          <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+          <label class="form-label mt-3" for="replyText">Phản hồi của shop</label>
+          <textarea id="replyText" name="reply" class="form-control" rows="4" maxlength="1000" placeholder="Ví dụ: Cảm ơn bạn đã đánh giá, Luminous đã ghi nhận góp ý của bạn..."></textarea>
+          <div class="form-text">Tối đa 1000 ký tự</div>
+          <div class="modal-footer border-0 px-0 pb-0">
+            <button type="submit" name="clearReply" value="true" class="btn btn-light rounded-pill px-4" id="replyClearBtn">Xóa phản hồi</button>
+            <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Hủy</button>
+            <button type="submit" class="btn btn-green rounded-pill px-4">Lưu phản hồi</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div th:replace="~{admin/fragments :: scripts}"></div>
 </body>
 </html>

@@ -21,6 +21,43 @@ public class AiImageService {
     public record ImageData(byte[] bytes, String mimeType) {
     }
 
+    /** Ket qua tach anh trong tin nhan: tin nhan da bo link anh + anh tai duoc (null neu khong co). */
+    public record ExtractedImage(String message, ImageData image) {
+    }
+
+    private static final java.util.regex.Pattern URL_IN_TEXT =
+            java.util.regex.Pattern.compile("https?://[^\\s<>\"']+");
+
+    /**
+     * Tim link anh khach dan thang trong o chat: thu tai toi da 3 link, link nao
+     * tai duoc thanh anh hop le (HTTPS, khong phai host noi bo, dung MIME anh,
+     * <=5MB) thi dung link do, bo no khoi tin nhan va tra anh ve. Link khong
+     * tai duoc thi giu nguyen trong tin nhan de model doc nhu chu.
+     */
+    public ExtractedImage extractImageFromText(String message) {
+        if (message == null || message.isBlank()) {
+            return new ExtractedImage(message, null);
+        }
+        java.util.regex.Matcher matcher = URL_IN_TEXT.matcher(message);
+        int tried = 0;
+        while (matcher.find() && tried < 3) {
+            tried++;
+            String rawUrl = matcher.group();
+            String url = rawUrl.replaceAll("[.,!?;\\)]+$", "");
+            if (url.isBlank()) {
+                continue;
+            }
+            try {
+                ImageData image = downloadFromUrl(url);
+                String cleaned = message.replace(rawUrl, "").replaceAll("[ \\t]{2,}", " ").trim();
+                return new ExtractedImage(cleaned, image);
+            } catch (Exception ignored) {
+                // Khong phai link anh hop le: thu link tiep theo.
+            }
+        }
+        return new ExtractedImage(message, null);
+    }
+
     private static final Logger log = LoggerFactory.getLogger(AiImageService.class);
     private static final Set<String> ALLOWED_MIME_TYPES = Set.of(
             "image/jpeg", "image/png", "image/gif", "image/webp");

@@ -38,4 +38,11 @@ public class Review {
 
     @Column(name = "isAnonymous", nullable = false)
     private Boolean isAnonymous = false;
+
+    /** Phan hoi cua shop (admin) cho danh gia nay, hien o trang chi tiet san pham. */
+    @Column(name = "adminReply", columnDefinition = "TEXT")
+    private String adminReply;
+
+    @Column(name = "repliedAt")
+    private LocalDateTime repliedAt;
 }

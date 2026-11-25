@@ -178,32 +178,65 @@ public class AiTools {
         }
     }
 
-    @Tool(description = "Soạn đơn nháp từ các sản phẩm đang có trong giỏ hàng. Đơn nháp chỉ lưu tạm 30 phút và KHÔNG phải đơn hàng thật: khách phải bấm xác nhận ở trang giỏ hàng thì đơn mới được tạo.")
-    public String createDraftOrder() {
+    @Tool(description = "Soạn đơn nháp CHỈ từ các sản phẩm khách đang hỏi hoặc yêu cầu đặt trong cuộc trò chuyện này. Truyền đúng id của các sản phẩm đó. KHÔNG lấy sản phẩm trong giỏ hàng, KHÔNG thêm sản phẩm vào giỏ hàng trước. Đơn nháp chỉ lưu tạm 30 phút và KHÔNG phải đơn hàng thật: khách phải bấm nút Đặt hàng để sang trang thanh toán thì đơn mới được tạo.")
+    public String createDraftOrder(
+            @ToolParam(description = "Danh sách id sản phẩm khách muốn đặt trong đơn này (sản phẩm đang nói trong chat, không phải toàn bộ giỏ hàng)") List<Integer> productIds,
+            @ToolParam(description = "Số lượng tương ứng từng sản phẩm, theo đúng thứ tự productIds. Bỏ trống được, mặc định mỗi sản phẩm 1.", required = false) List<Integer> quantities) {
         try {
             User user = context.user();
             HttpSession session = context.session();
             if (user == null && session == null) {
                 return "Phiên chat của bạn đã hết, bạn tải lại trang rồi thử soạn đơn lại nhé.";
             }
-            List<CartLine> lines = user != null ? cartService.lines(user) : cartService.guestLines(session);
+            if (productIds == null || productIds.isEmpty()) {
+                return "Bạn cho mình biết muốn đặt sản phẩm nào nhé, mình soạn đơn nháp cho đúng sản phẩm đó.";
+            }
             List<DraftItem> items = new ArrayList<>();
-            for (CartLine line : lines) {
-                if (line.available()) {
-                    items.add(new DraftItem(line.card().getVariant().getId(), line.quantity(),
-                            line.card().displayPrice()));
+            List<String> missing = new ArrayList<>();
+            for (int i = 0; i < productIds.size(); i++) {
+                Integer productId = productIds.get(i);
+                int qty = 1;
+                if (quantities != null && i < quantities.size() && quantities.get(i) != null) {
+                    qty = Math.max(1, quantities.get(i));
                 }
+                Optional<ProductCard> card = productService.detailCard(productId);
+                if (card.isEmpty()) {
+                    missing.add("sản phẩm id " + productId);
+                    continue;
+                }
+                // Lay bien the con hang re nhat nhu khi them vao gio (chua
+                // chon bien the cu the thi lay bien the mac dinh con hang).
+                ProductCard chosen = null;
+                for (ProductCard variantCard : productService.activeVariantCards(productId)) {
+                    Integer stock = variantCard.getVariant().getStockQuantity();
+                    if (stock != null && stock > 0) {
+                        chosen = variantCard;
+                        break;
+                    }
+                }
+                if (chosen == null) {
+                    missing.add(card.get().name());
+                    continue;
+                }
+                items.add(new DraftItem(chosen.getVariant().getId(), qty, chosen.displayPrice()));
             }
             if (items.isEmpty()) {
-                return "Giỏ hàng đang trống hoặc toàn sản phẩm hết hàng nên chưa soạn được đơn nháp. Hãy thêm sản phẩm vào giỏ trước.";
+                return "Các sản phẩm này hiện đã hết hàng nên chưa soạn được đơn nháp.";
             }
             Integer userId = user != null ? user.getId() : null;
             DraftView draft = draftService.createDraft(userId, session.getId(), items);
             context.lastDraft(draft);
-            return "Đã soạn đơn nháp #" + draft.id() + ": tạm tính " + CartLine.formatVnd(draft.subtotal())
-                    + ", phí vận chuyển " + CartLine.formatVnd(draft.shippingFee())
-                    + ", tổng " + CartLine.formatVnd(draft.total())
-                    + ". Đơn nháp hết hạn sau 30 phút và chưa phải đơn hàng thật. Bạn bấm nút chuyển vào giỏ để xem lại và xác nhận đặt hàng.";
+            StringBuilder text = new StringBuilder("Đã soạn đơn nháp #").append(draft.id())
+                    .append(" chỉ gồm các sản phẩm bạn đang đặt: tạm tính ")
+                    .append(CartLine.formatVnd(draft.subtotal()))
+                    .append(", phí vận chuyển ").append(CartLine.formatVnd(draft.shippingFee()))
+                    .append(", tổng ").append(CartLine.formatVnd(draft.total()))
+                    .append(". Đơn nháp hết hạn sau 30 phút và chưa phải đơn hàng thật. Bạn bấm nút Đặt hàng để sang trang thanh toán và xác nhận đặt hàng.");
+            if (!missing.isEmpty()) {
+                text.append(" Lưu ý: ").append(String.join(", ", missing))
+                        .append(" hiện đã hết hàng nên không có trong đơn nháp.");
+            }
+            return text.toString();
         } catch (Exception e) {
             return "Không soạn được đơn nháp lúc này, bạn thử lại nhé.";
         }

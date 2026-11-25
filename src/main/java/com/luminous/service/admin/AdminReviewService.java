@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 import jakarta.persistence.criteria.Join;
 import jakarta.persistence.criteria.JoinType;
 import jakarta.persistence.criteria.Predicate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -98,6 +99,33 @@ public class AdminReviewService {
         reviews.save(review);
     }
 
+    /** Admin phan hoi danh gia cua khach: toi da 1000 ky tu, hien o trang chi tiet san pham. */
+    @Transactional
+    public void reply(Integer id, String replyText) {
+        Review review = reviews.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đánh giá"));
+        String text = replyText == null ? "" : replyText.trim();
+        if (text.isEmpty()) {
+            throw new IllegalArgumentException("Nhập nội dung phản hồi");
+        }
+        if (text.length() > 1000) {
+            throw new IllegalArgumentException("Phản hồi tối đa 1000 ký tự");
+        }
+        review.setAdminReply(text);
+        review.setRepliedAt(LocalDateTime.now());
+        reviews.save(review);
+    }
+
+    /** Xoa phan hoi cua admin (danh gia goc giu nguyen). */
+    @Transactional
+    public void clearReply(Integer id) {
+        Review review = reviews.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đánh giá"));
+        review.setAdminReply(null);
+        review.setRepliedAt(null);
+        reviews.save(review);
+    }
+
     @Transactional
     public void delete(Integer id) {
         reviews.deleteById(id);
@@ -116,6 +144,7 @@ public class AdminReviewService {
                 review.getComment(),
                 review.getCreatedAt(),
                 Boolean.TRUE.equals(review.getIsVisible()),
-                Boolean.TRUE.equals(review.getIsAnonymous()));
+                Boolean.TRUE.equals(review.getIsAnonymous()),
+                review.getAdminReply());
     }
 }

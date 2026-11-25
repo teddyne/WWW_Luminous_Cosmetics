@@ -196,6 +196,7 @@ public class AdminProductService {
             row.setPrice(v.getPrice());
             row.setSalePrice(v.getSalePrice());
             row.setStockQuantity(v.getStockQuantity());
+            row.setImageUrl(v.getImgUrl());
             rows.add(row);
         }
         if (rows.isEmpty()) {
@@ -223,7 +224,7 @@ public class AdminProductService {
 
     @Transactional
     public Integer create(ProductForm form, MultipartFile image, MultipartFile[] images,
-                          MultipartFile video) {
+                          MultipartFile video, MultipartFile[] variantImages) {
         validateVariants(form);
         Category category = categories.findById(form.getCategoryId())
                 .orElseThrow(() -> new IllegalArgumentException("Loại sản phẩm không tồn tại"));
@@ -231,13 +232,17 @@ public class AdminProductService {
         applyProductFields(product, form, category);
         product.setCreatedAt(LocalDateTime.now());
         products.save(product);
-        saveVariants(product, form);
+        List<ProductVariant> saved = saveVariants(product, form);
         saveAttributes(product, form);
+        storeVariantImages(product, category, saved, variantImages);
         // Anh chinh + nhieu anh phu + video: luu theo cau truc
         // static/products/{categoryId}-{slug-loai}/{productId}/images|videos/...
         String mainImage = saveNewMedia(product, category, image, images, video, form.getVideoUrl());
         ProductVariant first = variants.findFirstByProductIdOrderByPriceAsc(product.getId()).orElse(null);
-        if (first != null) {
+        // Anh chinh chi lam anh dai dien khi bien the re nhat CHUA co anh
+        // rieng (file/link admin nhap o dong bien the), khong ghi de anh
+        // bien the nhu truoc day.
+        if (first != null && (first.getImgUrl() == null || first.getImgUrl().isBlank())) {
             if (mainImage != null) {
                 first.setImgUrl(mainImage);
                 variants.save(first);
@@ -253,7 +258,7 @@ public class AdminProductService {
 
     @Transactional
     public void update(Integer id, ProductForm form, MultipartFile image, MultipartFile[] images,
-                       MultipartFile video) {
+                       MultipartFile video, MultipartFile[] variantImages) {
         validateVariants(form);
         Product product = products.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy sản phẩm"));
@@ -267,11 +272,12 @@ public class AdminProductService {
                 .orElseThrow(() -> new IllegalArgumentException("Loại sản phẩm không tồn tại"));
         applyProductFields(product, form, category);
         products.save(product);
-        syncVariants(product, form);
+        List<ProductVariant> saved = syncVariants(product, form);
         saveAttributes(product, form);
+        storeVariantImages(product, category, saved, variantImages);
         String storedImage = appendMedia(product, category, image, images, video, form.getVideoUrl());
         ProductVariant first = variants.findFirstByProductIdOrderByPriceAsc(id).orElse(null);
-        if (first != null) {
+        if (first != null && (first.getImgUrl() == null || first.getImgUrl().isBlank())) {
             if (storedImage != null) {
                 first.setImgUrl(storedImage);
             } else if (form.getImageUrl() != null && !form.getImageUrl().isBlank()) {
@@ -335,8 +341,9 @@ public class AdminProductService {
         }
     }
 
-    private void saveVariants(Product product, ProductForm form) {
+    private List<ProductVariant> saveVariants(Product product, ProductForm form) {
         List<ProductForm.VariantForm> rows = form.getVariants();
+        List<ProductVariant> saved = new ArrayList<>();
         for (int i = 0; i < rows.size(); i++) {
             ProductForm.VariantForm row = rows.get(i);
             String sku = resolveVariantSku(row.getSku(), form, null, i);
@@ -344,20 +351,25 @@ public class AdminProductService {
             variant.setProduct(product);
             applyVariantFields(variant, row, sku, form);
             variants.save(variant);
+            saved.add(variant);
         }
+        return saved;
     }
 
     /**
      * Dong bo bien the khi sua: cap nhat dong co id, them dong moi (id null),
      * dong bi xoa khoi form thi xoa han neu chua co don hang, neu khong thi ngung ban.
+     * Tra ve cac bien the con lai theo dung thu tu dong tren form (de gan anh
+     * theo dung dong o storeVariantImages).
      */
-    private void syncVariants(Product product, ProductForm form) {
+    private List<ProductVariant> syncVariants(Product product, ProductForm form) {
         List<ProductForm.VariantForm> rows = form.getVariants();
         List<ProductVariant> existing = variants.findByProductIdOrderByPriceAsc(product.getId());
         Map<Integer, ProductVariant> byId = existing.stream()
                 .filter(v -> v.getId() != null)
                 .collect(Collectors.toMap(ProductVariant::getId, v -> v));
         Set<Integer> keptIds = new HashSet<>();
+        List<ProductVariant> saved = new ArrayList<>();
         for (int i = 0; i < rows.size(); i++) {
             ProductForm.VariantForm row = rows.get(i);
             String sku = resolveVariantSku(row.getSku(), form, row.getId(), i);
@@ -372,6 +384,7 @@ public class AdminProductService {
             }
             applyVariantFields(variant, row, sku, form);
             variants.save(variant);
+            saved.add(variant);
             keptIds.add(variant.getId());
         }
         for (ProductVariant old : existing) {
@@ -382,6 +395,34 @@ public class AdminProductService {
                 } else {
                     variants.delete(old);
                 }
+            }
+        }
+        return saved;
+    }
+
+    /**
+     * Luu anh rieng tung bien the: file o vi tri i trong mang ung voi dong
+     * bien the thu i tren form (cac o file cung ten "variantImages" nen
+     * trinh duyet gui theo dung thu tu dong). File co thi thang link anh
+     * nhap tay o dong do. Khong co file thi giu link da nhap (da gan o
+     * applyVariantFields); xoa link o form thi anh bien the ve trong.
+     */
+    private void storeVariantImages(Product product, Category category,
+                                    List<ProductVariant> saved, MultipartFile[] variantImages) {
+        if (saved == null) {
+            return;
+        }
+        for (int i = 0; i < saved.size(); i++) {
+            MultipartFile file = variantImages != null && i < variantImages.length
+                    ? variantImages[i] : null;
+            if (file == null || file.isEmpty()) {
+                continue;
+            }
+            String stored = files.storeVariantImage(file, category, product.getId(), i);
+            if (stored != null) {
+                ProductVariant variant = saved.get(i);
+                variant.setImgUrl(stored);
+                variants.save(variant);
             }
         }
     }
@@ -395,6 +436,9 @@ public class AdminProductService {
         variant.setSize(blankToNull(row.getSize()));
         variant.setShadeName(blankToNull(row.getShadeName()));
         variant.setHexCode(blankToNull(row.getHexCode()));
+        // Anh rieng cua bien the: link nhap tay o dong bien the; file upload
+        // (neu co) se ghi de sau o storeVariantImages. Xoa link thi anh ve trong.
+        variant.setImgUrl(blankToNull(row.getImageUrl()));
         // Thanh phan + da phu hop nhap chung 1 o o form, ap dung cho moi bien the
         // (cung 1 san pham thi thanh phan nhu nhau, chi khac dung tich/mau).
         variant.setIngredients(blankToNull(form.getIngredients()));

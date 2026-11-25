@@ -81,6 +81,17 @@
                       <input type="color" class="form-control form-control-color variant-hex-picker" value="#FF0000" title="Chọn màu"/>
                     </div>
                   </div>
+                  <div class="col-md-12">
+                    <label class="form-label">Ảnh biến thể</label>
+                    <div class="d-flex gap-2 align-items-start">
+                      <img class="variant-image-preview" th:classappend="${v.imageUrl == null or v.imageUrl.isBlank()} ? ' d-none' : ''" th:src="${v.imageUrl}" alt="Ảnh biến thể"/>
+                      <div class="flex-grow-1">
+                        <input type="file" class="form-control variant-image-file" name="variantImages" accept="image/*"/>
+                        <input type="text" class="form-control mt-1" th:field="*{variants[__${stat.index}__].imageUrl}" placeholder="Hoặc dán link ảnh: https://..." maxlength="500"/>
+                      </div>
+                    </div>
+                    <div class="form-text">Chọn file (ưu tiên) hoặc dán link. Xóa link và không chọn file = bỏ ảnh riêng, dùng ảnh chung của sản phẩm.</div>
+                  </div>
                   <div class="col-md-4">
                     <label class="form-label">Giá bán (đ)</label>
                     <input type="text" inputmode="numeric" class="form-control money-input" th:field="*{variants[__${stat.index}__].price}" placeholder="Ví dụ: 300,000" required/>
@@ -124,6 +135,17 @@
                       <input type="text" class="form-control variant-hex" name="variants[__INDEX__].hexCode" placeholder="#FF0000" maxlength="10"/>
                       <input type="color" class="form-control form-control-color variant-hex-picker" value="#FF0000" title="Chọn màu"/>
                     </div>
+                  </div>
+                  <div class="col-md-12">
+                    <label class="form-label">Ảnh biến thể</label>
+                    <div class="d-flex gap-2 align-items-start">
+                      <img class="variant-image-preview d-none" src="" alt="Ảnh biến thể"/>
+                      <div class="flex-grow-1">
+                        <input type="file" class="form-control variant-image-file" name="variantImages" accept="image/*"/>
+                        <input type="text" class="form-control mt-1" name="variants[__INDEX__].imageUrl" placeholder="Hoặc dán link ảnh: https://..." maxlength="500"/>
+                      </div>
+                    </div>
+                    <div class="form-text">Chọn file (ưu tiên) hoặc dán link. Để trống = dùng ảnh chung của sản phẩm.</div>
                   </div>
                   <div class="col-md-4">
                     <label class="form-label">Giá bán (đ)</label>
@@ -248,7 +270,7 @@
       height: 380,
       menubar: false,
       plugins: 'lists link image table code',
-      toolbar: 'undo redo | bold italic underline | bullist numlist | link image table | removeformat code',
+      toolbar: 'undo redo | bold italic underline | alignleft aligncenter alignright alignjustify | bullist numlist | link image table | removeformat code',
       images_upload_handler: function (blobInfo) {
         return new Promise(function (resolve, reject) {
           var formData = new FormData();
@@ -295,6 +317,17 @@
       picker.addEventListener('input', function () { text.value = picker.value.toUpperCase(); });
       if (text.value && /^#[0-9A-Fa-f]{6}$/.test(text.value)) picker.value = text.value;
     };
+    var bindVariantImagePreview = function (row) {
+      var fileInput = row.querySelector('.variant-image-file');
+      var preview = row.querySelector('.variant-image-preview');
+      if (!fileInput || !preview) return;
+      fileInput.addEventListener('change', function () {
+        var file = fileInput.files && fileInput.files[0];
+        if (!file) return;
+        preview.src = URL.createObjectURL(file);
+        preview.classList.remove('d-none');
+      });
+    };
     document.getElementById('addVariantBtn')?.addEventListener('click', function () {
       var html = template.innerHTML.replaceAll('__INDEX__', String(list.querySelectorAll('.variant-row').length));
       var wrapper = document.createElement('div');
@@ -302,6 +335,7 @@
       var row = wrapper.firstElementChild;
       list.appendChild(row);
       bindHexPicker(row);
+      bindVariantImagePreview(row);
       row.querySelectorAll('.money-input').forEach(function (input) {
         if (typeof attachMoneyInput === 'function') attachMoneyInput(input);
       });
@@ -316,7 +350,10 @@
       reindexVariants();
       refreshRemoveButtons();
     });
-    list.querySelectorAll('.variant-row').forEach(bindHexPicker);
+    list.querySelectorAll('.variant-row').forEach(function (row) {
+      bindHexPicker(row);
+      bindVariantImagePreview(row);
+    });
     refreshRemoveButtons();
   })();
 

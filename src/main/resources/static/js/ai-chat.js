@@ -13,9 +13,6 @@
   var input = document.getElementById('aiChatInput');
   var statusEl = document.getElementById('aiChatStatus');
   var attachBtn = document.getElementById('aiChatAttachBtn');
-  var attachMenu = document.getElementById('aiChatAttachMenu');
-  var uploadBtn = document.getElementById('aiChatUploadBtn');
-  var linkBtn = document.getElementById('aiChatLinkBtn');
   var fileInput = document.getElementById('aiChatFileInput');
   var preview = document.getElementById('aiChatPreview');
   var previewImg = document.getElementById('aiChatPreviewImg');
@@ -26,7 +23,6 @@
   var historyLoaded = false;
   var sending = false;
   var attachedFile = null;
-  var attachedUrl = null;
   var typingRow = null;
 
   function scrollBottom() {
@@ -159,7 +155,7 @@
     var confirm = document.createElement('button');
     confirm.type = 'button';
     confirm.className = 'ai-chat-draft-confirm';
-    confirm.textContent = 'Chuyển vào giỏ và xem lại';
+    confirm.textContent = 'Đặt hàng';
     confirm.addEventListener('click', function () {
       confirmDraft(draft.id, confirm);
     });
@@ -205,21 +201,21 @@
 
   function confirmDraft(draftId, btn) {
     btn.disabled = true;
-    btn.textContent = 'Đang chuyển...';
+    btn.textContent = 'Đang mở thanh toán...';
     fetch('/api/ai/draft/' + draftId + '/confirm', { method: 'POST' })
       .then(function (r) { return r.json(); })
       .then(function (data) {
         if (data.ok) {
-          window.location.href = '/cart';
+          window.location.href = data.redirectUrl || '/checkout';
         } else {
           btn.disabled = false;
-          btn.textContent = 'Chuyển vào giỏ và xem lại';
-          addMessage('ai', data.error || 'Không chuyển được đơn nháp vào giỏ hàng.');
+          btn.textContent = 'Đặt hàng';
+          addMessage('ai', data.error || 'Không mở được trang thanh toán cho đơn nháp này.');
         }
       })
       .catch(function () {
         btn.disabled = false;
-        btn.textContent = 'Chuyển vào giỏ và xem lại';
+        btn.textContent = 'Đặt hàng';
         addMessage('ai', 'Không kết nối được tới shop, bạn thử lại sau nhé.');
       });
   }
@@ -259,7 +255,6 @@
     typingRow = null;
     showGreeting();
     attachedFile = null;
-    attachedUrl = null;
     fileInput.value = '';
     preview.hidden = true;
     input.value = '';
@@ -283,27 +278,8 @@
   document.getElementById('aiChatMinimize').addEventListener('click', function () { toggleWindow(false); });
   document.getElementById('aiChatClose').addEventListener('click', function () { toggleWindow(false); });
 
-  attachBtn.addEventListener('click', function (e) {
-    e.stopPropagation();
-    attachMenu.hidden = !attachMenu.hidden;
-  });
-  document.addEventListener('click', function () {
-    attachMenu.hidden = true;
-  });
-  uploadBtn.addEventListener('click', function () {
-    attachMenu.hidden = true;
+  attachBtn.addEventListener('click', function () {
     fileInput.click();
-  });
-  linkBtn.addEventListener('click', function () {
-    attachMenu.hidden = true;
-    var url = window.prompt('Dán link ảnh (chỉ HTTPS, tối đa 5MB):');
-    if (url && url.trim()) {
-      attachedUrl = url.trim();
-      attachedFile = null;
-      previewImg.src = attachedUrl;
-      previewName.textContent = attachedUrl;
-      preview.hidden = false;
-    }
   });
   fileInput.addEventListener('change', function () {
     var file = fileInput.files && fileInput.files[0];
@@ -314,14 +290,12 @@
       return;
     }
     attachedFile = file;
-    attachedUrl = null;
     previewImg.src = URL.createObjectURL(file);
     previewName.textContent = file.name;
     preview.hidden = false;
   });
   previewRemove.addEventListener('click', function () {
     attachedFile = null;
-    attachedUrl = null;
     fileInput.value = '';
     preview.hidden = true;
   });
@@ -330,7 +304,7 @@
     e.preventDefault();
     if (sending) return;
     var text = input.value.trim();
-    if (!text && !attachedFile && !attachedUrl) return;
+    if (!text && !attachedFile) return;
     sending = true;
     setStatus('Đang trả lời...');
     if (attachedFile) {
@@ -351,11 +325,10 @@
       formData.append('message', text);
       formData.append('image', attachedFile);
     } else {
+      // Link anh dan thang trong o chat thi server tu tach va tai ve, khong can o dan link rieng.
       payload = { message: text };
-      if (attachedUrl) payload.imageUrl = attachedUrl;
     }
     attachedFile = null;
-    attachedUrl = null;
     fileInput.value = '';
     preview.hidden = true;
     scrollBottom();

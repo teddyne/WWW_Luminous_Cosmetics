@@ -370,7 +370,7 @@ public class AiFallbackService {
         text.append("\n\nTạm tính: ").append(CartLine.formatVnd(draft.subtotal()))
                 .append(" • Phí vận chuyển: ").append(CartLine.formatVnd(draft.shippingFee()))
                 .append(" • Tổng: ").append(CartLine.formatVnd(draft.total()))
-                .append("\nĐơn nháp hết hạn sau 30 phút và chưa phải đơn hàng thật. Bạn bấm nút chuyển vào giỏ để xem lại và xác nhận đặt hàng.");
+                .append("\nĐơn nháp hết hạn sau 30 phút và chưa phải đơn hàng thật. Bạn bấm nút Đặt hàng để sang trang thanh toán và xác nhận đặt hàng.");
         return new FallbackAnswer(text.toString(), views, true, draft);
     }
 

@@ -40,10 +40,24 @@ public class CustomUserDetails implements UserDetails {
         return user.getPassword();
     }
 
-    /** Dang nhap bang email HOAC phone deu ve cung 1 principal (username noi bo = email). */
+    /**
+     * Dang nhap bang email HOAC phone deu ve cung 1 principal (username noi bo = email).
+     * KHONG bao gio tra null/rong: Spring Security 7.1.1 lay principalName cho
+     * OAuth2AuthorizedClient tu getUsername() (qua AbstractAuthenticationToken.getName()),
+     * email rong thi callback Google roi 500 "principalName cannot be empty" (loi
+     * nay khong phai AuthenticationException nen failure handler khong bat duoc).
+     * Tai khoan cu co email rong trong DB (chuoi rong) van dang nhap duoc, lay
+     * googleEmail roi ma dinh danh "user-<id>" lam ten hien thi noi bo.
+     */
     @Override
     public String getUsername() {
-        return user.getEmail();
+        if (user.getEmail() != null && !user.getEmail().isBlank()) {
+            return user.getEmail();
+        }
+        if (user.getGoogleEmail() != null && !user.getGoogleEmail().isBlank()) {
+            return user.getGoogleEmail();
+        }
+        return "user-" + user.getId();
     }
 
     @Override

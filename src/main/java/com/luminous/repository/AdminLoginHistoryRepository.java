@@ -10,7 +10,7 @@ import java.time.LocalDateTime;
 
 public interface AdminLoginHistoryRepository extends JpaRepository<AdminLoginHistory, Long> {
 
-    @Query("SELECT h FROM AdminLoginHistory h WHERE "
+    @Query("SELECT h FROM AdminLoginHistory h, User u WHERE u.id = h.userId AND u.role.name = 'ROLE_ADMIN' AND "
             + "(:username IS NULL OR :username = '' OR LOWER(h.username) LIKE LOWER(CONCAT('%', :username, '%'))) AND "
             + "(:success IS NULL OR h.success = :success) AND "
             + "(:from IS NULL OR h.loginAt >= :from) AND "

@@ -23,6 +23,9 @@
 .option-label { font-size: 14px; font-weight: 600; margin-bottom: 10px; }
 .variant-options { display: flex; flex-wrap: wrap; gap: 8px; }
 .variant-option { border: 1px solid #b9c4b5; background: #fff; border-radius: 6px; padding: 8px 14px; color: var(--lum-text); }
+.variant-option { display: inline-flex; align-items: center; gap: 8px; }
+.variant-swatch-img { width: 28px; height: 28px; object-fit: cover; border-radius: 6px; border: 1px solid #e5e9e5; flex-shrink: 0; }
+.variant-swatch-dot { width: 28px; height: 28px; border-radius: 50%; border: 1px solid #d8ded8; flex-shrink: 0; }
 .variant-option.selected, .variant-option:hover { border-color: var(--lum-green); background: var(--lum-green-soft); color: var(--lum-green-dark); }
 .detail-stock { margin-top: 15px; color: var(--lum-green-dark); font-size: 13px; }
 .stock-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #5ca653; margin-right: 5px; }
@@ -46,7 +49,7 @@
 .description-heading { width: 100%; border: 0; border-bottom: 1px solid #ddd; background: transparent; padding: 16px 0 12px; color: var(--lum-text); font-size: 15px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; text-align: left; cursor: pointer; }
 .description-heading i { color: var(--lum-green-dark); font-size: 16px; }
 .description-content { padding: 14px 0 16px; }
-.description-content p { margin: 0 0 8px; }
+.description-content p { margin: 0 0 8px; text-align: justify; }
 .related-products { background: var(--lum-beige); border-radius: var(--lum-radius); padding: 24px; margin-top: 18px; }
 .section-title-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
 .section-title-row h2 { color: var(--lum-green); font-size: 22px; margin: 0; }
@@ -62,7 +65,7 @@
 .related-rating { font-size: 14px; margin-top: 8px; }
 .related-cart { position: absolute; right: 16px; bottom: 16px; width: 40px; height: 40px; display: grid; place-items: center; background: var(--lum-green); color: #fff; border: 0; border-radius: 50%; font-size: 18px; text-decoration: none; cursor: pointer; transition: background .2s ease; }
 .related-cart:hover { color: #fff; background: var(--lum-green-dark); }
-@media (max-width: 992px) { .detail-hero { grid-template-columns: 1fr; gap: 28px; } .related-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 992px) { .detail-hero { grid-template-columns: 1fr; gap: 28px; padding: 20px; } .related-grid { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 576px) { .detail-gallery { grid-template-columns: 56px minmax(0, 1fr); gap: 8px; } .detail-actions { grid-template-columns: 1fr; } .related-products { padding: 16px 10px; } .related-grid { gap: 8px; } }
 
 /* ---------- Gallery video ---------- */
@@ -99,6 +102,10 @@
 .review-name { font-weight: 700; font-size: 14px; }
 .review-date { color: var(--lum-muted); font-size: 13px; margin-top: 2px; }
 .review-comment { font-size: 15px; line-height: 1.7; margin: 10px 0 0; }
+.shop-reply { margin-top: 12px; background: #f2f9f2; border-left: 3px solid var(--lum-green); border-radius: 0 8px 8px 0; padding: 12px 14px; }
+.shop-reply-head { font-weight: 700; font-size: 13px; color: var(--lum-green-dark); }
+.shop-reply-head span { font-weight: 400; color: var(--lum-muted); margin-left: 6px; }
+.shop-reply p { margin: 6px 0 0; font-size: 14px; line-height: 1.7; }
 .review-pagination { display: flex; gap: 8px; justify-content: center; margin-top: 22px; }
 .review-pagination a { min-width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #e5e9e5; border-radius: 6px; background: #fff; color: var(--lum-text); text-decoration: none; font-size: 14px; font-weight: 600; padding: 0 10px; }
 .review-pagination a.active { background: var(--lum-green); border-color: var(--lum-green); color: #fff; }
@@ -111,7 +118,7 @@
 .description-content ul, .description-content ol { padding-left: 22px; }
 
 /* ---------- Bang thong so san pham ---------- */
-.product-specs { margin-top: 28px; }
+.product-specs { margin-top: 8px; padding: 20px; }
 .product-specs > h2, .detail-usage > h2 { font-size: 16px; font-weight: 800; letter-spacing: .5px; margin-bottom: 14px; }
 .specs-table { width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid #e5e9e5; border-radius: 12px; overflow: hidden; font-size: 14px; }
 .specs-table th { width: 200px; background: #f7f8f7; color: var(--lum-text); font-weight: 600; text-align: left; padding: 12px 16px; border-bottom: 1px solid #e5e9e5; }
@@ -119,7 +126,7 @@
 .specs-table tr:last-child th, .specs-table tr:last-child td { border-bottom: 0; }
 
 /* ---------- Huong dan su dung ---------- */
-.detail-usage { margin-top: 28px; }
+.detail-usage { margin-top: 8px; padding: 20px; }
 .detail-usage p { white-space: pre-line; line-height: 1.8; margin: 0; }
 
 /* Anh / video kem theo danh gia */

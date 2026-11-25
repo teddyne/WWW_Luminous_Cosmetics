@@ -69,10 +69,23 @@ public class CustomOAuth2User extends CustomUserDetails implements OAuth2User, O
     /**
      * Ten dinh danh OAuth2 (Google: sub). KHONG phai email:
      * SecurityConfig lay email qua ((CustomUserDetails) principal).getUser().getEmail().
+     * KHONG bao gio tra null/rong: neu registration khong khai user-name-attribute
+     * (nameAttributeKey null) hoac Google khong tra ve khoa do thi roi xuong sub,
+     * roi email, roi "user-<id>". Map attributes cua Spring la Map.of thi get(null)
+     * se nem NullPointerException nen phai kiem tra null truoc khi get.
      */
     @Override
     public String getName() {
-        Object value = attributes.get(nameAttributeKey);
-        return value != null ? value.toString() : getUser().getEmail();
+        if (nameAttributeKey != null && !nameAttributeKey.isBlank()) {
+            Object value = attributes.get(nameAttributeKey);
+            if (value != null && !value.toString().isBlank()) {
+                return value.toString();
+            }
+        }
+        Object sub = attributes.get("sub");
+        if (sub != null && !sub.toString().isBlank()) {
+            return sub.toString();
+        }
+        return getUsername();
     }
 }

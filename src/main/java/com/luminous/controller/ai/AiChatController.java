@@ -66,10 +66,11 @@ public class AiChatController {
         } catch (Exception e) {
             return ChatResponse.error(e.getMessage());
         }
-        if (message.isBlank() && image == null) {
+        ResolvedInput input = resolveInput(message, image);
+        if (input.text().isBlank() && input.image() == null) {
             return ChatResponse.error("Hãy nhập tin nhắn hoặc đính kèm ảnh để trợ lý hỗ trợ bạn.");
         }
-        ChatReply reply = chatService.processMessage(currentUser(auth), session, message, image);
+        ChatReply reply = chatService.processMessage(currentUser(auth), session, input.text(), input.image());
         return ChatResponse.ok(reply.reply(), reply.products(),
                 toDraftResponse(reply.draft()), reply.fallback());
     }
@@ -87,10 +88,11 @@ public class AiChatController {
         } catch (Exception e) {
             return ChatResponse.error(e.getMessage());
         }
-        if (text.isBlank() && imageData == null) {
+        ResolvedInput input = resolveInput(text, imageData);
+        if (input.text().isBlank() && input.image() == null) {
             return ChatResponse.error("Hãy nhập tin nhắn hoặc đính kèm ảnh để trợ lý hỗ trợ bạn.");
         }
-        ChatReply reply = chatService.processMessage(currentUser(auth), session, text, imageData);
+        ChatReply reply = chatService.processMessage(currentUser(auth), session, input.text(), input.image());
         return ChatResponse.ok(reply.reply(), reply.products(),
                 toDraftResponse(reply.draft()), reply.fallback());
     }
@@ -110,12 +112,25 @@ public class AiChatController {
             sendStreamError(emitter, e.getMessage());
             return emitter;
         }
-        if (message.isBlank() && image == null) {
+        ResolvedInput input = resolveInput(message, image);
+        if (input.text().isBlank() && input.image() == null) {
             sendStreamError(emitter, "Hãy nhập tin nhắn hoặc đính kèm ảnh để trợ lý hỗ trợ bạn.");
             return emitter;
         }
-        chatService.streamMessage(currentUser(auth), session, message, image, emitter);
+        chatService.streamMessage(currentUser(auth), session, input.text(), input.image(), emitter);
         return emitter;
+    }
+
+    /** Tin nhan + anh dinh kem sau khi xu ly: anh co san thi giu, chua co thi tim link anh dan thang trong tin nhan. */
+    private record ResolvedInput(String text, ImageData image) {
+    }
+
+    private ResolvedInput resolveInput(String message, ImageData explicitImage) {
+        if (explicitImage != null) {
+            return new ResolvedInput(message, explicitImage);
+        }
+        AiImageService.ExtractedImage extracted = imageService.extractImageFromText(message);
+        return new ResolvedInput(extracted.message(), extracted.image());
     }
 
     private void sendStreamError(SseEmitter emitter, String error) {
@@ -246,7 +261,7 @@ public class AiChatController {
             DraftView draft = draftService.confirmDraft(id, currentUser(auth), session);
             body.put("ok", true);
             body.put("draft", toDraftResponse(draft));
-            body.put("redirectUrl", "/cart");
+            body.put("redirectUrl", "/checkout?draftId=" + id);
         } catch (Exception e) {
             body.put("ok", false);
             body.put("error", e.getMessage());

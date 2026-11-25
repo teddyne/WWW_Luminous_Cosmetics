@@ -4,24 +4,31 @@ import com.luminous.model.User;
 import com.luminous.repository.UserRepository;
 import com.luminous.repository.skinquiz.SkinRoutineRepository;
 import com.luminous.security.CustomUserDetails;
+import com.luminous.service.auth.AuthService;
 import com.luminous.service.auth.CustomOAuth2UserService;
 import com.luminous.service.auth.CustomOidcUserService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
 import org.springframework.security.web.savedrequest.SavedRequest;
 import java.io.IOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 
 @Configuration
 @EnableWebSecurity
@@ -110,14 +117,50 @@ public class SecurityConfig {
         if (clientRegistrations.getIfAvailable() != null) {
             http.oauth2Login(oauth -> oauth
                 .loginPage("/login")
+                .authorizationEndpoint(endpoint -> endpoint.authorizationRequestResolver(
+                        new GoogleLinkAuthorizationRequestResolver(clientRegistrations.getIfAvailable())))
                 .userInfoEndpoint(userInfo -> userInfo
                     .userService(oauth2UserService)
                     .oidcUserService(oidcUserService))
                 .successHandler(loginSuccessHandler(userRepository, routines))
-                .failureUrl("/login?error=oauth")
+                .failureHandler(googleFailureHandler(userRepository))
             );
         }
         return http.build();
+    }
+
+    /**
+     * That bai dang nhap Google: dang nhap thuong thi ve /login, con dang
+     * lien ket tu Ho so (session con GOOGLE_LINK_USER_ID) thi ve Ho so kem
+     * ly do (vi du Gmail da lien ket tai khoan khac). Luu y: Spring Security
+     * xoa SecurityContext khi xac thuc that bai, nen khoi phuc lai phien
+     * cua tai khoan dang lien ket de khach khong bi vang ra ngoai chi vi
+     * chon nham Gmail; cookie remember-me thi mat theo (dang nhap lai o
+     * lan mo trinh duyet sau neu can).
+     */
+    private AuthenticationFailureHandler googleFailureHandler(UserRepository userRepository) {
+        return (HttpServletRequest request, HttpServletResponse response,
+                org.springframework.security.core.AuthenticationException exception) -> {
+            HttpSession session = request.getSession(false);
+            Object linkUserId = session == null
+                    ? null : session.getAttribute(AuthService.GOOGLE_LINK_USER_ID);
+            if (linkUserId instanceof Integer id) {
+                session.removeAttribute(AuthService.GOOGLE_LINK_USER_ID);
+                session.removeAttribute(AuthService.GOOGLE_LINKED);
+                userRepository.findById(id).ifPresent(user -> {
+                    CustomUserDetails details = new CustomUserDetails(user);
+                    SecurityContextHolder.getContext().setAuthentication(
+                            new UsernamePasswordAuthenticationToken(
+                                    details, null, details.getAuthorities()));
+                });
+                String message = exception.getMessage() != null
+                        ? exception.getMessage() : "Không liên kết được Gmail";
+                response.sendRedirect("/account/profile?linkError="
+                        + URLEncoder.encode(message, StandardCharsets.UTF_8));
+                return;
+            }
+            response.sendRedirect("/login?error=oauth");
+        };
     }
 
     /**
@@ -142,6 +185,14 @@ public class SecurityConfig {
     private AuthenticationSuccessHandler loginSuccessHandler(
             UserRepository userRepository, SkinRoutineRepository routines) {
         return (HttpServletRequest request, HttpServletResponse response, Authentication auth) -> {
+            // Vua lien ket Gmail xong (khong phai dang nhap): ve Ho so.
+            HttpSession session = request.getSession(false);
+            if (session != null && Boolean.TRUE.equals(session.getAttribute(AuthService.GOOGLE_LINKED))) {
+                session.removeAttribute(AuthService.GOOGLE_LINKED);
+                session.removeAttribute(AuthService.GOOGLE_LINK_USER_ID);
+                response.sendRedirect("/account/profile?linked=google");
+                return;
+            }
             boolean admin = auth.getPrincipal() instanceof CustomUserDetails details && details.isAdmin();
             if (admin) {
                 response.sendRedirect("/admin");

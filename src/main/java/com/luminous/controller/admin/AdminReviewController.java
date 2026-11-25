@@ -54,6 +54,27 @@ public class AdminReviewController {
         return "redirect:/admin/reviews";
     }
 
+    @PostMapping("/{id}/reply")
+    public String reply(@PathVariable Integer id,
+                        @RequestParam(required = false) String reply,
+                        @RequestParam(required = false) String clearReply,
+                        RedirectAttributes redirect) {
+        try {
+            if (clearReply != null) {
+                service.clearReply(id);
+                redirect.addFlashAttribute("toast", "Đã xóa phản hồi");
+            } else {
+                service.reply(id, reply);
+                redirect.addFlashAttribute("toast", "Đã lưu phản hồi");
+            }
+            redirect.addFlashAttribute("toastType", "success");
+        } catch (IllegalArgumentException e) {
+            redirect.addFlashAttribute("toast", e.getMessage());
+            redirect.addFlashAttribute("toastType", "error");
+        }
+        return "redirect:/admin/reviews";
+    }
+
     @PostMapping("/bulk")
     public String bulk(@RequestParam(required = false) java.util.List<Integer> ids,
                        @RequestParam String bulkAction,

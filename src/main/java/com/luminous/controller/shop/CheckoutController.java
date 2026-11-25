@@ -11,6 +11,7 @@ import com.luminous.model.enums.PaymentStatus;
 import com.luminous.repository.address.AddressRepository;
 import com.luminous.security.CustomUserDetails;
 import com.luminous.service.admin.ShopSettingsService;
+import com.luminous.service.ai.AiOrderDraftService;
 import com.luminous.service.payment.VnpayService;
 import com.luminous.service.shop.CartService;
 import com.luminous.service.shop.CheckoutService;
@@ -26,17 +27,10 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Dat hang: chon dia chi + gio giao + voucher + diem, roi tao don xong luon.
- * COD / chuyen khoan thi ve trang success ngay; VNPay thi chuyen sang cong
- * VNPay (quet ma QR) roi VNPay tra ve /payment/vnpay/return. Trang checkout
- * chi co 1 form duy nhat, nut bam nao cung gui ve POST /checkout/submit kem
- * theo action: place / apply-voucher / remove-voucher / add-address
- * (tranh form long form khong hop le trong HTML).
- */
 @Controller
 public class CheckoutController {
 
@@ -52,17 +46,20 @@ public class CheckoutController {
     private final AddressRepository addresses;
     private final ShopSettingsService settings;
     private final VnpayService vnpayService;
+    private final AiOrderDraftService draftService;
 
     public CheckoutController(CheckoutService checkoutService,
                               CartService cartService,
                               AddressRepository addresses,
                               ShopSettingsService settings,
-                              VnpayService vnpayService) {
+                              VnpayService vnpayService,
+                              AiOrderDraftService draftService) {
         this.checkoutService = checkoutService;
         this.cartService = cartService;
         this.addresses = addresses;
         this.settings = settings;
         this.vnpayService = vnpayService;
+        this.draftService = draftService;
     }
 
     /** Lay User dang dang nhap (giong CartController). */
@@ -77,14 +74,37 @@ public class CheckoutController {
     public String view(Authentication auth, HttpSession session,
                        @RequestParam(required = false) List<Integer> selectedVariantIds,
                        @RequestParam(required = false) Integer addressId,
+                       @RequestParam(required = false) Long draftId,
                        Model model) {
         User user = currentUser(auth);
         if (user == null) {
             return "redirect:/login";
         }
-        List<CartLine> lines = checkoutService.selectedLines(user, selectedVariantIds);
-        if (lines.isEmpty()) {
-            return "redirect:/cart";
+        // Khach vang lai vua dang nhap sau khi bam Dat hang o chat AI: chuyen
+        // gio tam trong session vao gio tai khoan truoc khi doc dong hang.
+        cartService.mergeGuestCart(user, session);
+        List<CartLine> lines;
+        List<Integer> selectedIds = selectedVariantIds;
+        if (draftId != null) {
+            // Don nhap AI: doc thang cac dong cua don nhap, khong dung gio hang.
+            AiOrderDraftService.DraftView draft;
+            try {
+                draft = draftService.loadForCheckout(draftId, user, session);
+            } catch (IllegalArgumentException e) {
+                return "redirect:/cart";
+            }
+            lines = draftService.draftLines(draft);
+            if (lines.isEmpty()) {
+                return "redirect:/cart";
+            }
+            selectedIds = lines.stream()
+                    .map(l -> l.card().getVariant().getId())
+                    .toList();
+        } else {
+            lines = checkoutService.selectedLines(user, selectedVariantIds);
+            if (lines.isEmpty()) {
+                return "redirect:/cart";
+            }
         }
 
         // Ma giam gia mang tu gio sang, phai hop le voi chinh cac dong duoc chon.
@@ -115,7 +135,8 @@ public class CheckoutController {
         }
 
         model.addAttribute("lines", lines);
-        model.addAttribute("selectedVariantIds", selectedVariantIds);
+        model.addAttribute("selectedVariantIds", selectedIds);
+        model.addAttribute("draftId", draftId);
         model.addAttribute("addresses", myAddresses);
         model.addAttribute("selectedAddressId", selectedAddressId);
         model.addAttribute("deliverySlots", DELIVERY_SLOTS);
@@ -142,6 +163,7 @@ public class CheckoutController {
                          @RequestParam(defaultValue = "place") String action,
                          @RequestParam(required = false) List<Integer> selectedVariantIds,
                          @RequestParam(required = false) Integer addressId,
+                         @RequestParam(required = false) Long draftId,
                          @RequestParam(required = false) String deliverySlot,
                          @RequestParam(required = false) String note,
                          @RequestParam(defaultValue = "0") int usePoints,
@@ -160,11 +182,21 @@ public class CheckoutController {
         if (user == null) {
             return "redirect:/login";
         }
-        String back = backToCheckout(selectedVariantIds, null);
+        // Don nhap het han giua chung (mo trang checkout lau qua 30 phut):
+        // bao loi roi ve gio hang thay vi tao don tu don nhap het han.
+        if (draftId != null) {
+            try {
+                draftService.loadForCheckout(draftId, user, session);
+            } catch (IllegalArgumentException e) {
+                redirect.addFlashAttribute("checkoutError", e.getMessage());
+                return "redirect:/cart";
+            }
+        }
+        String back = backToCheckout(selectedVariantIds, null, draftId);
 
         switch (action) {
             case "apply-voucher" -> {
-                List<CartLine> lines = checkoutService.selectedLines(user, selectedVariantIds);
+                List<CartLine> lines = resolveLines(user, session, selectedVariantIds, draftId);
                 if (voucherCode == null || voucherCode.isBlank()) {
                     redirect.addFlashAttribute("voucherApplyError", "Bạn chưa nhập mã giảm giá.");
                 } else {
@@ -218,7 +250,7 @@ public class CheckoutController {
                 a.setDetailAddress(detailAddress.trim());
                 a.setIsDefault(isDefault);
                 a = addresses.save(a);
-                return "redirect:/checkout" + backToCheckout(selectedVariantIds, a.getId());
+                return "redirect:/checkout" + backToCheckout(selectedVariantIds, a.getId(), draftId);
             }
             case "edit-address" -> {
                 Address target = addressId == null ? null
@@ -252,7 +284,7 @@ public class CheckoutController {
                 target.setDetailAddress(detailAddress.trim());
                 target.setIsDefault(isDefault);
                 addresses.save(target);
-                return "redirect:/checkout" + backToCheckout(selectedVariantIds, target.getId());
+                return "redirect:/checkout" + backToCheckout(selectedVariantIds, target.getId(), draftId);
             }
             case "delete-address" -> {
                 Address target = addressId == null ? null
@@ -288,8 +320,11 @@ public class CheckoutController {
         String code = (String) session.getAttribute(CartService.SESSION_VOUCHER_CODE);
         CheckoutService.PlacedOrder placed;
         try {
-            placed = checkoutService.placeOrder(user, selectedVariantIds, addressId,
-                    deliverySlot, note, usePoints, method, code, idempotencyKey, expectedTotal);
+            placed = draftId != null
+                    ? checkoutService.placeOrderFromDraft(user, draftId, session, addressId,
+                            deliverySlot, note, usePoints, method, code, idempotencyKey, expectedTotal)
+                    : checkoutService.placeOrder(user, selectedVariantIds, addressId,
+                            deliverySlot, note, usePoints, method, code, idempotencyKey, expectedTotal);
         } catch (IllegalArgumentException e) {
             redirect.addFlashAttribute("checkoutError", e.getMessage());
             return "redirect:/checkout" + back;
@@ -355,23 +390,30 @@ public class CheckoutController {
                 && payment.getPaymentStatus() == PaymentStatus.PENDING);
     }
 
-    private String backToCheckout(List<Integer> selectedVariantIds, Integer addressId) {
-        StringBuilder sb = new StringBuilder();
-        if (selectedVariantIds != null && !selectedVariantIds.isEmpty()) {
-            sb.append('?');
-            for (int i = 0; i < selectedVariantIds.size(); i++) {
-                if (i > 0) {
-                    sb.append('&');
-                }
-                sb.append("selectedVariantIds=").append(selectedVariantIds.get(i));
-            }
-            if (addressId != null) {
-                sb.append("&addressId=").append(addressId);
-            }
-        } else if (addressId != null) {
-            sb.append("?addressId=").append(addressId);
+    /** Dong hang de tinh voucher/tong tien: don nhap thi lay tu don nhap, khong thi lay tu gio hang. */
+    private List<CartLine> resolveLines(User user, HttpSession session,
+                                        List<Integer> selectedVariantIds, Long draftId) {
+        if (draftId != null) {
+            AiOrderDraftService.DraftView draft = draftService.loadForCheckout(draftId, user, session);
+            return draftService.draftLines(draft);
         }
-        return sb.toString();
+        return checkoutService.selectedLines(user, selectedVariantIds);
+    }
+
+    private String backToCheckout(List<Integer> selectedVariantIds, Integer addressId, Long draftId) {
+        List<String> params = new ArrayList<>();
+        if (selectedVariantIds != null) {
+            for (Integer id : selectedVariantIds) {
+                params.add("selectedVariantIds=" + id);
+            }
+        }
+        if (draftId != null) {
+            params.add("draftId=" + draftId);
+        }
+        if (addressId != null) {
+            params.add("addressId=" + addressId);
+        }
+        return params.isEmpty() ? "" : "?" + String.join("&", params);
     }
 
     private boolean isBlank(String s) {
