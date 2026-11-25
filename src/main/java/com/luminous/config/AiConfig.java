@@ -13,29 +13,49 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
 
 @Configuration
 public class AiConfig {
 
     @Bean
+    @Primary
     @ConditionalOnExpression("'${app.ai.enabled:true}' == 'true' and '${app.ai.gemini.api-key:}' != ''")
     public ChatClient aiChatClient(
             @Value("${app.ai.gemini.api-key}") String apiKey,
             @Value("${app.ai.gemini.model:gemini-3.5-flash-lite}") String model,
             @Value("${app.ai.gemini.max-tokens:800}") int maxTokens,
             AiTools aiTools) {
-        Client client = Client.builder().apiKey(apiKey).build();
-        GoogleGenAiChatOptions options = GoogleGenAiChatOptions.builder()
-                .model(model)
-                .maxOutputTokens(maxTokens)
-                .build();
-        GoogleGenAiChatModel chatModel = GoogleGenAiChatModel.builder()
-                .genAiClient(client)
-                .options(options)
-                .build();
+        GoogleGenAiChatModel chatModel = googleGenAiChatModel(apiKey, model, maxTokens, null);
         return ChatClient.builder(chatModel)
                 .defaultOptions(GoogleGenAiChatOptions.builder().model(model).maxOutputTokens(maxTokens))
                 .defaultTools(aiTools)
+                .build();
+    }
+
+    @Bean
+    @ConditionalOnExpression("'${app.ai.enabled:true}' == 'true' and '${app.ai.gemini.api-key:}' != ''")
+    public ChatClient adminAiChatClient(
+            @Value("${app.ai.gemini.api-key}") String apiKey,
+            @Value("${app.ai.gemini.model:gemini-3.5-flash-lite}") String model) {
+        GoogleGenAiChatModel chatModel = googleGenAiChatModel(apiKey, model, 4000, "application/json");
+        return ChatClient.builder(chatModel)
+                .defaultOptions(GoogleGenAiChatOptions.builder().model(model).maxOutputTokens(4000)
+                        .responseMimeType("application/json"))
+                .build();
+    }
+
+    private GoogleGenAiChatModel googleGenAiChatModel(String apiKey, String model, int maxTokens,
+                                                      String responseMimeType) {
+        Client client = Client.builder().apiKey(apiKey).build();
+        GoogleGenAiChatOptions.Builder builder = GoogleGenAiChatOptions.builder()
+                .model(model)
+                .maxOutputTokens(maxTokens);
+        if (responseMimeType != null) builder.responseMimeType(responseMimeType);
+        GoogleGenAiChatOptions options = builder.build();
+        return GoogleGenAiChatModel.builder()
+                .genAiClient(client)
+                .options(options)
                 .build();
     }
 

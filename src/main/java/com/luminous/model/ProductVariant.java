@@ -61,7 +61,7 @@ public class ProductVariant {
     // Khoa lac quan: gia/ton kho doi dong thoi se bi phat hien o tang service.
     @Version
     @Column(name = "version", nullable = false)
-    private Long version = 0L;
+    private Long version;
 
     /** Gia hien thi: uu tien gia sale neu co. */
     public BigDecimal displayPrice() {

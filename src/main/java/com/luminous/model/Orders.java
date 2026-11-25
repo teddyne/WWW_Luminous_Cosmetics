@@ -118,7 +118,7 @@ public class Orders {
     // Khoa lac quan: 2 nhan vien cung doi trang thai -> nguoi sau bi bao xung dot.
     @Version
     @Column(name = "version", nullable = false)
-    private Long version = 0L;
+    private Long version;
 
     public boolean isTerminal() {
         return status == OrderStatus.COMPLETED || status == OrderStatus.CANCELLED

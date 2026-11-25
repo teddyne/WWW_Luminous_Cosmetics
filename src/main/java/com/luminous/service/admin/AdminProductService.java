@@ -231,7 +231,7 @@ public class AdminProductService {
         Product product = new Product();
         applyProductFields(product, form, category);
         product.setCreatedAt(LocalDateTime.now());
-        products.save(product);
+        product = products.save(product);
         List<ProductVariant> saved = saveVariants(product, form);
         saveAttributes(product, form);
         storeVariantImages(product, category, saved, variantImages);
@@ -350,7 +350,7 @@ public class AdminProductService {
             ProductVariant variant = new ProductVariant();
             variant.setProduct(product);
             applyVariantFields(variant, row, sku, form);
-            variants.save(variant);
+            variant = variants.save(variant);
             saved.add(variant);
         }
         return saved;

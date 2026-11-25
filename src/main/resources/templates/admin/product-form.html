@@ -45,6 +45,32 @@
                 <input type="text" id="productBrand" class="form-control" th:field="*{brand}" placeholder="Ví dụ: CERAVE" maxlength="100"/>
               </div>
               <div class="col-12">
+                <label class="form-label" for="productBenefits">Công dụng chính <span class="text-muted">(để AI tham khảo, không bắt buộc)</span></label>
+                <textarea id="productBenefits" class="form-control" rows="2" placeholder="Ví dụ: Hỗ trợ kiểm soát dầu, cải thiện vẻ ngoài của lỗ chân lông"></textarea>
+              </div>
+              <div class="col-12">
+                <label class="form-label" for="productIngredients">Thành phần</label>
+                <textarea id="productIngredients" class="form-control" rows="3" th:field="*{ingredients}" placeholder="Liệt kê thành phần chính, cách nhau bằng dấu phẩy"></textarea>
+              </div>
+              <div class="col-12">
+                <label class="form-label">Da phù hợp</label>
+                <div class="d-flex flex-wrap gap-3">
+                  <div class="form-check" th:each="skin : ${skinTypes}">
+                    <input class="form-check-input" type="checkbox" th:id="'skin-' + ${skin.code}" th:field="*{suitableSkinTypes}" th:value="${skin.code}"/>
+                    <label class="form-check-label" th:for="'skin-' + ${skin.code}" th:text="${skin.label}">Da dầu</label>
+                  </div>
+                </div>
+              </div>
+              <div class="col-12">
+                <div class="ai-content-bar">
+                  <div class="ai-content-head">
+                    <span class="ai-content-title"><i class="bi bi-stars"></i> AI hỗ trợ viết nội dung</span>
+                    <button type="button" class="btn btn-ai" id="aiGenerateBtn"><i class="bi bi-stars"></i> Viết nội dung bằng AI</button>
+                  </div>
+                  <p class="ai-content-status" id="aiContentStatus" role="status"></p>
+                </div>
+              </div>
+              <div class="col-12">
                 <label class="form-label" for="productDescription">Mô tả chi tiết</label>
                 <textarea id="productDescription" class="form-control" rows="6" th:field="*{description}" placeholder="Mô tả công dụng, thành phần, ưu điểm... (soạn văn bản, chèn ảnh như bài viết)"></textarea>
               </div>
@@ -56,7 +82,45 @@
           </div>
 
           <div class="form-card mb-3">
-            <h2><span class="step-num">2</span> Biến thể (dung tích / màu sắc)</h2>
+            <h2><span class="step-num">2</span> Thông số sản phẩm</h2>
+            <div id="attributeRows">
+              <div class="attribute-row" th:each="a, stat : ${productForm.attributes}">
+                <div class="row g-2">
+                  <div class="col-md-5">
+                    <input type="text" class="form-control" th:field="*{attributes[__${stat.index}__].name}" placeholder="Tên thông số (ví dụ: Barcode)" maxlength="100"/>
+                  </div>
+                  <div class="col-md-6">
+                    <input type="text" class="form-control" th:field="*{attributes[__${stat.index}__].value}" maxlength="500"/>
+                  </div>
+                  <div class="col-md-1 d-flex align-items-end">
+                    <button type="button" class="btn btn-outline-danger w-100 attribute-remove" title="Xóa thông số"><i class="bi bi-trash"></i></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <button type="button" class="btn btn-soft mt-2" id="addAttributeBtn"><i class="bi bi-plus-lg"></i> Thêm thông số</button>
+            <template id="attributeRowTemplate">
+              <div class="attribute-row">
+                <div class="row g-2">
+                  <div class="col-md-5">
+                    <input type="text" class="form-control" name="attributes[__INDEX__].name" placeholder="Tên thông số (ví dụ: Barcode)" maxlength="100"/>
+                  </div>
+                  <div class="col-md-6">
+                    <input type="text" class="form-control" name="attributes[__INDEX__].value" placeholder="Giá trị (ví dụ: 3337875597357)" maxlength="500"/>
+                  </div>
+                  <div class="col-md-1 d-flex align-items-end">
+                    <button type="button" class="btn btn-outline-danger w-100 attribute-remove" title="Xóa thông số"><i class="bi bi-trash"></i></button>
+                  </div>
+                </div>
+              </div>
+            </template>
+          </div>
+
+        </div>
+
+        <div class="col-lg-5">
+          <div class="form-card mb-3">
+            <h2><span class="step-num">3</span> Biến thể (dung tích / màu sắc)</h2>
             <div id="variantRows">
               <div class="variant-row" th:each="v, stat : ${productForm.variants}">
                 <input type="hidden" th:field="*{variants[__${stat.index}__].id}"/>
@@ -90,7 +154,6 @@
                         <input type="text" class="form-control mt-1" th:field="*{variants[__${stat.index}__].imageUrl}" placeholder="Hoặc dán link ảnh: https://..." maxlength="500"/>
                       </div>
                     </div>
-                    <div class="form-text">Chọn file (ưu tiên) hoặc dán link. Xóa link và không chọn file = bỏ ảnh riêng, dùng ảnh chung của sản phẩm.</div>
                   </div>
                   <div class="col-md-4">
                     <label class="form-label">Giá bán (đ)</label>
@@ -167,60 +230,8 @@
             </template>
           </div>
 
-          <div class="form-card mb-3">
-            <h2><span class="step-num">3</span> Thông số sản phẩm</h2>
-            <div id="attributeRows">
-              <div class="attribute-row" th:each="a, stat : ${productForm.attributes}">
-                <div class="row g-2">
-                  <div class="col-md-5">
-                    <input type="text" class="form-control" th:field="*{attributes[__${stat.index}__].name}" placeholder="Tên thông số (ví dụ: Barcode)" maxlength="100"/>
-                  </div>
-                  <div class="col-md-6">
-                    <input type="text" class="form-control" th:field="*{attributes[__${stat.index}__].value}" maxlength="500"/>
-                  </div>
-                  <div class="col-md-1 d-flex align-items-end">
-                    <button type="button" class="btn btn-outline-danger w-100 attribute-remove" title="Xóa thông số"><i class="bi bi-trash"></i></button>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <button type="button" class="btn btn-soft mt-2" id="addAttributeBtn"><i class="bi bi-plus-lg"></i> Thêm thông số</button>
-            <template id="attributeRowTemplate">
-              <div class="attribute-row">
-                <div class="row g-2">
-                  <div class="col-md-5">
-                    <input type="text" class="form-control" name="attributes[__INDEX__].name" placeholder="Tên thông số (ví dụ: Barcode)" maxlength="100"/>
-                  </div>
-                  <div class="col-md-6">
-                    <input type="text" class="form-control" name="attributes[__INDEX__].value" placeholder="Giá trị (ví dụ: 3337875597357)" maxlength="500"/>
-                  </div>
-                  <div class="col-md-1 d-flex align-items-end">
-                    <button type="button" class="btn btn-outline-danger w-100 attribute-remove" title="Xóa thông số"><i class="bi bi-trash"></i></button>
-                  </div>
-                </div>
-              </div>
-            </template>
-          </div>
-
           <div class="form-card">
-            <h2><span class="step-num">4</span> Thành phần và da phù hợp</h2>
-            <div class="mb-3">
-              <label class="form-label" for="productIngredients">Thành phần</label>
-              <textarea id="productIngredients" class="form-control" rows="3" th:field="*{ingredients}" placeholder="Liệt kê thành phần chính, cách nhau bằng dấu phẩy"></textarea>
-            </div>
-            <label class="form-label">Da phù hợp</label>
-            <div class="d-flex flex-wrap gap-3">
-              <div class="form-check" th:each="skin : ${skinTypes}">
-                <input class="form-check-input" type="checkbox" th:id="'skin-' + ${skin.code}" th:field="*{suitableSkinTypes}" th:value="${skin.code}"/>
-                <label class="form-check-label" th:for="'skin-' + ${skin.code}" th:text="${skin.label}">Da dầu</label>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="col-lg-5">
-          <div class="form-card">
-            <h2><span class="step-num">5</span> Hình ảnh và video sản phẩm</h2>
+            <h2><span class="step-num">4</span> Hình ảnh và video sản phẩm</h2>
             <label class="upload-box" for="productImage">
               <i class="bi bi-cloud-arrow-up"></i>
               <span>Tải lên ảnh chính</span>
@@ -259,6 +270,7 @@
 </div>
 <div th:replace="~{admin/fragments :: scripts}"></div>
 <script src="https://cdn.jsdelivr.net/npm/tinymce@6.8.4/tinymce.min.js"></script>
+<script th:src="@{/js/admin-product-ai.js}"></script>
 <script>
   // Mo ta san pham dang rich text (TinyMCE): in dam, danh sach, bang, chen anh.
   // Anh chen trong mo ta tai len qua /admin/products/upload-image, luu o /uploads/editor/.

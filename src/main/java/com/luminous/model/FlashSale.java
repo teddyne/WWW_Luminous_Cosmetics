@@ -58,7 +58,7 @@ public class FlashSale {
 
     @Version
     @Column(name = "version", nullable = false)
-    private Long version = 0L;
+    private Long version;
 
     @OneToMany(mappedBy = "flashSale", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<FlashSaleItem> items = new ArrayList<>();

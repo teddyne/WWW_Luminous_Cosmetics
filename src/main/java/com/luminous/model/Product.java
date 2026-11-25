@@ -45,7 +45,7 @@ public class Product {
     // Khoa lac quan: 2 admin cung sua -> nguoi luu sau bi bao xung dot.
     @Version
     @Column(name = "version", nullable = false)
-    private Long version = 0L;
+    private Long version;
 
     @OneToMany(mappedBy = "product", fetch = FetchType.LAZY)
     @OrderBy("price ASC")
