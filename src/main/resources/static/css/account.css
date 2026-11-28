@@ -55,6 +55,12 @@
 .order-status-badge.st-COMPLETED { background: var(--lum-green-soft); color: var(--lum-green-dark); }
 .order-status-badge.st-CANCELLED { background: #f8d7da; color: #842029; }
 .order-status-badge.st-RETURNED { background: #e2d9f3; color: #4a2b8a; }
+.pay-badge { font-size: 13px; font-weight: 700; padding: 4px 12px; border-radius: 999px; }
+.pay-badge.paid { background: var(--lum-green); color: #fff; }
+.pay-badge.pending { background: #fff3cd; color: #856404; }
+.pay-badge.claimed { background: #e3f2fd; color: #1565c0; }
+.claimed-note { background: #E0F4E3; color: #1D5420; border-radius: 12px; padding: 12px 16px; font-size: 14px; }
+.order-pay-box { border: 1px solid #dee2e6; border-radius: 12px; padding: 12px 16px; background: #fbfdfb; }
 .order-line { display: flex; gap: 12px; padding: 14px 20px; border-bottom: 1px solid #f6f6f6; align-items: center; }
 .order-line:last-of-type { border-bottom: 0; }
 .order-line img { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; border: 1px solid #eee; flex-shrink: 0; }
@@ -189,3 +195,27 @@
 .order-total { margin-top: 16px; padding-top: 12px; border-top: 1px solid #f0f0f0; display: flex; flex-direction: column; gap: 6px; }
 .order-total-row { display: flex; justify-content: space-between; font-size: 14px; }
 .order-total-row.grand { font-weight: 800; font-size: 16px; color: var(--lum-green-dark); border-top: 1px dashed #e5e5e5; padding-top: 8px; margin-top: 4px; }
+
+/* ---------- Responsive: dien thoai ---------- */
+@media (max-width: 768px) {
+  .account-page { padding: 20px 0 36px; }
+  .account-card { padding: 20px 16px; }
+  .account-sidebar { padding: 16px 12px; }
+  .order-card-head, .order-line { padding: 12px 16px; }
+  .order-line { flex-wrap: wrap; }
+  .order-line-price { text-align: left; }
+  .order-card-foot { align-items: stretch; text-align: left; }
+  .order-actions { justify-content: flex-start; }
+  .order-foot-left { align-items: flex-start; text-align: left; }
+  .order-reason { flex-wrap: wrap; }
+  .order-reason input { flex: 1; width: auto; max-width: none; }
+  .profile-row-actions { margin-left: 0; }
+}
+@media (max-width: 576px) {
+  .account-card { padding: 16px 12px; }
+  .order-line img { width: 56px; height: 56px; }
+  .voucher-code { font-size: 13px; }
+  .points-balance-number { font-size: 28px; }
+  .review-success-box { padding: 24px 16px; }
+  .notif-item { padding: 12px 8px; }
+}

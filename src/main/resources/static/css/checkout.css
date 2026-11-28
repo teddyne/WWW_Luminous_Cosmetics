@@ -42,9 +42,13 @@
 .points-row { display: flex; gap: 10px; align-items: center; font-size: 14px; margin-top: 8px; }
 .points-row input { width: 120px; border: 1px solid #b9c4b5; border-radius: 8px; padding: 8px 10px; font-size: 14px; font-family: inherit; }
 
-.pay-option { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid #f0f0f0; cursor: pointer; font-size: 14px; }
+.pay-option { display: flex; gap: 10px; align-items: center; padding: 10px 0; border-bottom: 1px solid #f0f0f0; cursor: pointer; font-size: 14px; }
 .pay-option:last-of-type { border-bottom: 0; }
-.pay-option input { margin-top: 3px; accent-color: var(--lum-green); }
+.pay-option input { margin-top: 0; accent-color: var(--lum-green); }
+
+.pay-logo { flex-shrink: 0; width: 48px; height: 32px; display: inline-flex; align-items: center; justify-content: center; background: #fff; border: 1px solid #e5e9e5; border-radius: 6px; padding: 2px; }
+.pay-logo img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+.pay-logo-icon { color: var(--lum-green-dark); font-size: 20px; }
 .pay-option span strong { display: block; }
 .pay-option span small { color: var(--lum-muted); font-size: 13px; }
 .pay-disabled { opacity: 0.55; cursor: not-allowed; }
@@ -82,4 +86,28 @@
   .checkout-layout { grid-template-columns: 1fr; }
   .checkout-summary { position: static; }
   .address-add-grid { grid-template-columns: 1fr; }
+}
+
+/* Trang ma VietQR (payment/vietqr). */
+.vietqr-img { width: 280px; height: 280px; margin: 12px auto; display: block; border: 1px solid #e8e8e8; border-radius: 12px; padding: 8px; background: #fff; }
+.vietqr-error { background: #fff3f3; color: #b3261e; border: 1px solid #f3c2c0; border-radius: 12px; padding: 12px 16px; margin: 16px 0; text-align: left; font-size: 14px; }
+.vietqr-claimed { background: var(--lum-green-soft); color: var(--lum-green-dark); border-radius: 12px; padding: 12px 16px; margin-top: 16px; font-size: 14px; }
+.vietqr-claim { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+.vietqr-claim input[type="text"] { flex: 1; min-width: 200px; border: 1px solid #ddd; border-radius: 10px; padding: 10px 12px; font-size: 14px; }
+.vietqr-claim .btn-place { margin-top: 0; }
+
+/* ---------- Responsive: dien thoai ---------- */
+@media (max-width: 768px) {
+  .checkout-box, .checkout-summary { padding: 16px; }
+  .success-box { padding: 20px 16px; }
+  .success-meta div { flex-wrap: wrap; gap: 6px; }
+  .points-row { flex-wrap: wrap; }
+}
+@media (max-width: 576px) {
+  .checkout-title { font-size: 20px; }
+  .vietqr-img { width: 100%; max-width: 280px; height: auto; }
+  .vietqr-claim input[type="text"] { min-width: 0; }
+  .success-actions { flex-direction: column; align-items: stretch; }
+  .success-actions .btn-place { width: 100%; }
+  .success-actions .btn-checkout-secondary { width: 100%; }
 }

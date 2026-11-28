@@ -35,8 +35,12 @@
                  class="order-code-link">DH000001</a>
               <span class="text-muted small" th:text="' · ' + ${#temporals.format(card.order.orderDate, 'dd/MM/yyyy HH:mm')}">ngày đặt</span>
             </div>
-            <span class="order-status-badge" th:classappend="' st-' + ${card.order.status}"
-                  th:text="${card.order.status.label()}">Trạng thái</span>
+            <span>
+              <span class="order-status-badge" th:classappend="' st-' + ${card.order.status}"
+                    th:text="${card.order.status.label()}">Trạng thái</span>
+              <span class="pay-badge paid" th:if="${card.payment != null and card.payment.paymentStatus.name() == 'PAID'}">Đã thanh toán</span>
+              <span class="pay-badge claimed" th:if="${card.payment != null and card.payment.paymentStatus.name() != 'PAID' and card.claimed}">Đã báo chuyển khoản</span>
+            </span>
           </div>
 
           <div class="order-line" th:each="line : ${card.lines}">

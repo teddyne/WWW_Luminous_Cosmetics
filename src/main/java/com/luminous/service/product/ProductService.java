@@ -110,9 +110,21 @@ public class ProductService {
                             .map(com.luminous.model.ReviewMedia::getMediaUrl).toList(),
                     media.stream().filter(m -> "VIDEO".equals(m.getMediaType()))
                             .map(com.luminous.model.ReviewMedia::getMediaUrl).toList(),
-                    r.getAdminReply(), r.getRepliedAt());
+                    r.getAdminReply(), r.getRepliedAt(), variantLabel(r));
         }).toList();
         return new PageImpl<>(views, pageable, result.getTotalElements());
+    }
+
+    /** Nhan bien the cua danh gia (uu tien ten mau, khong co thi dung size). */
+    private String variantLabel(Review review) {
+        if (review.getOrderDetail() == null || review.getOrderDetail().getVariant() == null) {
+            return null;
+        }
+        var variant = review.getOrderDetail().getVariant();
+        if (variant.getShadeName() != null && !variant.getShadeName().isBlank()) {
+            return variant.getShadeName();
+        }
+        return (variant.getSize() != null && !variant.getSize().isBlank()) ? variant.getSize() : null;
     }
 
     public ReviewSummary reviewSummary(Integer productId) {

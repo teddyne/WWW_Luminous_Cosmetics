@@ -116,12 +116,10 @@
           <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
           <div class="form-check mb-2">
             <input class="form-check-input" type="checkbox" name="paymentCod" id="payCod" value="true" th:checked="${settings['payment.cod'] == 'true'}"/>
-            <input type="hidden" name="paymentCod" value="false"/>
             <label class="form-check-label" for="payCod">Thanh toán khi nhận hàng (COD)</label>
           </div>
           <div class="form-check mb-3">
             <input class="form-check-input" type="checkbox" name="paymentBanking" id="payBanking" value="true" th:checked="${settings['payment.banking'] == 'true'}"/>
-            <input type="hidden" name="paymentBanking" value="false"/>
             <label class="form-check-label" for="payBanking">Chuyển khoản ngân hàng</label>
           </div>
           <div class="mb-3">
@@ -148,7 +146,6 @@
           <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
           <div class="form-check mb-3">
             <input class="form-check-input" type="checkbox" name="aiEnabled" id="aiEnabled" value="true" th:checked="${settings['ai.enabled'] == 'true'}"/>
-            <input type="hidden" name="aiEnabled" value="false"/>
             <label class="form-check-label" for="aiEnabled">Bật Luminous AI</label>
           </div>
           <small class="text-muted d-block mb-3">Tắt AI sẽ ẩn hộp chat trên cửa hàng và trợ lý sẽ báo đang tạm tắt.</small>

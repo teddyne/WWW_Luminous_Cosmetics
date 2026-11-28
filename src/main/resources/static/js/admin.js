@@ -2,15 +2,20 @@ function toggleSidebar(open) {
   document.body.classList.toggle("sidebar-open", open);
 }
 
-function openConfirm(action, message) {
+function openConfirm(action, message, btnLabel, btnClass) {
   var form = document.getElementById("confirmForm");
   var text = document.getElementById("confirmText");
+  var btn = document.getElementById("confirmBtn");
   if (!form || !text) return;
   form.querySelectorAll('input[name="ids"], input[name="bulkAction"]').forEach(function (input) {
     input.remove();
   });
   form.setAttribute("action", action);
   text.textContent = message || "Bạn có chắc chắn muốn thực hiện thao tác này?";
+  if (btn) {
+    btn.textContent = btnLabel || "Xác nhận xóa";
+    btn.className = btnClass || "btn btn-danger rounded-pill px-4";
+  }
   new bootstrap.Modal(document.getElementById("confirmModal")).show();
 }
 
@@ -96,6 +101,11 @@ function confirmBulkDelete() {
   actionInput.value = "delete";
   form.appendChild(actionInput);
   text.textContent = "Xóa " + ids.length + " mục đã chọn? Những mục đã có dữ liệu liên quan sẽ được bỏ qua.";
+  var btn = document.getElementById("confirmBtn");
+  if (btn) {
+    btn.textContent = "Xác nhận xóa";
+    btn.className = "btn btn-danger rounded-pill px-4";
+  }
   new bootstrap.Modal(document.getElementById("confirmModal")).show();
 }
 

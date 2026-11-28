@@ -17,6 +17,11 @@ public interface ProductVariantRepository extends JpaRepository<ProductVariant, 
             + "WHERE v.id = :id AND v.stockQuantity >= :qty")
     int decrementStock(@Param("id") Integer id, @Param("qty") int qty);
 
+    // Tra kho nguyen tu khi huy/tra don: cong lai so luong da tru luc dat hang.
+    @Modifying
+    @Query("UPDATE ProductVariant v SET v.stockQuantity = v.stockQuantity + :qty WHERE v.id = :id")
+    int incrementStock(@Param("id") Integer id, @Param("qty") int qty);
+
     List<ProductVariant> findByProductIdAndIsActiveTrue(Integer productId);
 
     /** Variant con hang, dang ban, cua 1 danh muc (de chon buoc lich + doi san pham).

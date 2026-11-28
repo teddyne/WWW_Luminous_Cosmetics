@@ -3,6 +3,7 @@ package com.luminous.controller.admin;
 import com.luminous.dto.OrderCreateForm;
 import com.luminous.security.CustomUserDetails;
 import com.luminous.service.admin.AdminOrderService;
+import com.luminous.service.shop.CheckoutService;
 import jakarta.persistence.OptimisticLockException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -27,9 +28,11 @@ import java.util.List;
 public class AdminOrderController {
 
     private final AdminOrderService service;
+    private final CheckoutService checkoutService;
 
-    public AdminOrderController(AdminOrderService service) {
+    public AdminOrderController(AdminOrderService service, CheckoutService checkoutService) {
         this.service = service;
+        this.checkoutService = checkoutService;
     }
 
     @GetMapping
@@ -172,6 +175,26 @@ public class AdminOrderController {
         } catch (OptimisticLockingFailureException | OptimisticLockException e) {
             redirect.addFlashAttribute("toast", "Đơn hàng đã được xử lý sang trạng thái khác.");
             redirect.addFlashAttribute("toastType", "error");
+        }
+        return "redirect:/admin/orders/" + id;
+    }
+
+    @PostMapping("/{id}/confirm-payment")
+    public String confirmPayment(@PathVariable Integer id, RedirectAttributes redirect) {
+        var result = checkoutService.confirmBankTransferPayment(id);
+        switch (result) {
+            case SUCCESS -> {
+                redirect.addFlashAttribute("toast", "Đã xác nhận nhận tiền chuyển khoản cho đơn hàng.");
+                redirect.addFlashAttribute("toastType", "success");
+            }
+            case ALREADY_CONFIRMED -> {
+                redirect.addFlashAttribute("toast", "Đơn này đã được xác nhận thanh toán trước đó.");
+                redirect.addFlashAttribute("toastType", "success");
+            }
+            default -> {
+                redirect.addFlashAttribute("toast", "Không xác nhận được: đơn không dùng chuyển khoản hoặc chưa có thanh toán.");
+                redirect.addFlashAttribute("toastType", "error");
+            }
         }
         return "redirect:/admin/orders/" + id;
     }

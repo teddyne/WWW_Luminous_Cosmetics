@@ -17,6 +17,12 @@ public interface VoucherRepository extends JpaRepository<Voucher, Integer>, JpaS
             + "WHERE v.id = :id AND v.usedCount < v.usageLimit")
     int incrementUsedCount(@Param("id") Integer id);
 
+    // Tra lai 1 luot dung khi huy don: chi tru khi luot dung > 0
+    @Modifying
+    @Query("UPDATE Voucher v SET v.usedCount = v.usedCount - 1 "
+            + "WHERE v.id = :id AND v.usedCount > 0")
+    int decrementUsedCount(@Param("id") Integer id);
+
     Optional<Voucher> findByVoucherCodeIgnoreCase(String voucherCode);
 
     boolean existsByVoucherCodeIgnoreCase(String voucherCode);

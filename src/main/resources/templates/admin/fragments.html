@@ -141,7 +141,7 @@
         <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Hủy</button>
         <form id="confirmForm" method="post" class="m-0">
           <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
-          <button type="submit" class="btn btn-danger rounded-pill px-4">Xác nhận xóa</button>
+          <button type="submit" id="confirmBtn" class="btn btn-danger rounded-pill px-4">Xác nhận xóa</button>
         </form>
       </div>
     </div>

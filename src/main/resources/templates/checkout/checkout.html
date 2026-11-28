@@ -116,17 +116,25 @@
           <h2>Phương thức thanh toán</h2>
           <label class="pay-option" th:if="${shop.paymentCod}">
             <input type="radio" name="paymentMethod" value="COD" checked/>
-            <span><strong>Thanh toán khi nhận hàng (COD)</strong><small>Trả tiền mặt khi nhận hàng.</small></span>
+            <span class="pay-logo pay-logo-icon" aria-hidden="true"><i class="bi bi-cash-stack"></i></span>
+            <span><strong>Thanh toán khi nhận hàng (COD)</strong></span>
           </label>
           <label class="pay-option" th:if="${vnpayEnabled}">
             <input type="radio" name="paymentMethod" value="VNPAY" th:checked="${!shop.paymentCod}"/>
-            <span><strong>Thanh toán qua cổng VNPay</strong><small>Thẻ ATM nội địa (thẻ test NCB), thẻ quốc tế hoặc quét mã QR bằng app ngân hàng.</small></span>
+            <span class="pay-logo"><img th:src="@{/images/payment/vnpay.png}" alt="VNPay"/></span>
+            <span><strong>Cổng thanh toán VNPay</strong></span>
           </label>
-          <label class="pay-option pay-disabled">
-            <input type="radio" name="paymentMethod" value="MOMO" disabled/>
-            <span><strong>Ví MoMo</strong><small>Sắp ra mắt.</small></span>
+          <label class="pay-option" th:if="${shop.paymentBanking}">
+            <input type="radio" name="paymentMethod" value="BANK_TRANSFER" th:checked="${!shop.paymentCod and !vnpayEnabled}"/>
+            <span class="pay-logo"><img th:src="@{/images/payment/vietqr.png}" alt="VietQR"/></span>
+            <span><strong>Chuyển khoản ngân hàng (VietQR)</strong></span>
           </label>
-          <p class="checkout-note" th:if="${!shop.paymentCod and !vnpayEnabled}">Hiện cửa hàng chưa bật phương thức thanh toán nào, vui lòng liên hệ shop.</p>
+          <label class="pay-option" th:if="${momoEnabled}">
+            <input type="radio" name="paymentMethod" value="MOMO" th:checked="${!shop.paymentCod and !vnpayEnabled and !shop.paymentBanking}"/>
+            <span class="pay-logo"><img th:src="@{/images/payment/momo.png}" alt="MoMo"/></span>
+            <span><strong>Ví điện tử MoMo</strong></span>
+          </label>
+          <p class="checkout-note" th:if="${!shop.paymentCod and !vnpayEnabled and !shop.paymentBanking and !momoEnabled}">Hiện cửa hàng chưa bật phương thức thanh toán nào, vui lòng liên hệ shop.</p>
         </section>
       </div>
 
@@ -255,9 +263,9 @@
     }
 
     fetch(API + '/p/')
-      .then(function (r) { if (!r.ok) throw new Error('khong tai duoc tinh'); return r.json(); })
-      .then(function (provinces) { fill(provinceSel, provinces, '— Chọn tỉnh/thành —'); })
-      .catch(fallbackToTextInputs);
+            .then(function (r) { if (!r.ok) throw new Error('khong tai duoc tinh'); return r.json(); })
+            .then(function (provinces) { fill(provinceSel, provinces, '— Chọn tỉnh/thành —'); })
+            .catch(fallbackToTextInputs);
 
     provinceSel.addEventListener('change', function () {
       var code = selectedCode(provinceSel);
@@ -265,12 +273,12 @@
       if (!code) return;
       // depth=2: tinh tra ve kem danh sach xa/phuong truc thuoc (khong qua huyen).
       fetch(API + '/p/' + code + '?depth=2')
-        .then(function (r) { if (!r.ok) throw new Error('khong tai duoc xa'); return r.json(); })
-        .then(function (p) {
-          fill(wardSel, p.wards || [], '— Chọn xã/phường —');
-          wardSel.disabled = false;
-        })
-        .catch(function () { /* giu nguyen o chon, nguoi dung chon lai tinh */ });
+              .then(function (r) { if (!r.ok) throw new Error('khong tai duoc xa'); return r.json(); })
+              .then(function (p) {
+                fill(wardSel, p.wards || [], '— Chọn xã/phường —');
+                wardSel.disabled = false;
+              })
+              .catch(function () { /* giu nguyen o chon, nguoi dung chon lai tinh */ });
     });
   })();
 
@@ -402,6 +410,10 @@
       }
     });
   })();
+
+  window.addEventListener('pageshow', function (e) {
+    if (e.persisted) window.location.reload();
+  });
 </script>
 </body>
 </html>

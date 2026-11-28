@@ -146,6 +146,21 @@
             <div class="d-flex justify-content-between mb-2" th:if="${payment != null and payment.changeAmount != null}"><span class="text-muted">Tiền thừa</span><span th:text="${#numbers.formatDecimal(payment.changeAmount, 0, 'POINT', 0, 'COMMA')} + 'đ'">0đ</span></div>
             <hr/>
             <div class="d-flex justify-content-between"><span class="text-muted">Phương thức thanh toán</span><span th:text="${paymentMethod != null ? paymentMethod : '—'}">Thanh toán khi nhận hàng (COD)</span></div>
+            <div class="d-flex justify-content-between" th:if="${payment != null and payment.transactionCode != null}"><span class="text-muted">Mã giao dịch</span><span th:text="${payment.transactionCode}">—</span></div>
+          </div>
+        </div>
+        <div class="admin-card no-print mb-3" th:if="${payment != null and payment.paymentMethod == T(com.luminous.model.enums.PaymentMethod).BANK_TRANSFER and payment.paymentStatus == T(com.luminous.model.enums.PaymentStatus).PENDING}">
+          <div class="admin-card-head"><h2 class="admin-card-title">Xác nhận chuyển khoản</h2></div>
+          <div class="admin-card-body">
+            <p class="text-muted mb-2" th:if="${T(com.luminous.service.shop.CheckoutService).isVietqrClaimed(order)}">Khách đã bấm "Tôi đã chuyển khoản". Mở app ngân hàng kiểm tra tiền vào đúng số tiền, nội dung là mã đơn rồi mới bấm xác nhận.</p>
+            <p class="text-muted mb-2" th:unless="${T(com.luminous.service.shop.CheckoutService).isVietqrClaimed(order)}">Khách chưa bấm "Tôi đã chuyển khoản". Chỉ xác nhận sau khi thấy tiền vào tài khoản shop.</p>
+            <p class="mb-2" th:if="${payment.transactionCode != null}"><span class="text-muted">Mã giao dịch khách báo: </span><span th:text="${payment.transactionCode}"></span></p>
+            <button type="button" class="btn btn-green w-100"
+                    th:data-url="|/admin/orders/${order.id}/confirm-payment|"
+                    data-message="Đã kiểm tra app ngân hàng và thấy tiền vào đúng số tiền, nội dung là mã đơn này?"
+                    data-btn-label="Xác nhận đã nhận tiền"
+                    data-btn-class="btn btn-green rounded-pill px-4"
+                    onclick="openConfirm(this.dataset.url, this.dataset.message, this.dataset.btnLabel, this.dataset.btnClass)">Xác nhận đã nhận tiền</button>
           </div>
         </div>
         <div class="admin-card no-print" th:if="${not #lists.isEmpty(nextStatusOptions)}">
@@ -171,6 +186,7 @@
     </div>
   </main>
 </div>
+<div th:replace="~{admin/fragments :: confirmModal}"></div>
 <div th:replace="~{admin/fragments :: scripts}"></div>
 <script th:if="${print == '1'}">window.addEventListener('load', function () { window.print(); });</script>
 </body>

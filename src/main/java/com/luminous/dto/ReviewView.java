@@ -11,7 +11,8 @@ public record ReviewView(
         java.util.List<String> imageUrls,
         java.util.List<String> videoUrls,
         String adminReply,
-        LocalDateTime repliedAt) {
+        LocalDateTime repliedAt,
+        String variantLabel) {
 
     /**
      * Constructor cu (4 tham so, chua co anh/video) giu lai de tuong thich
@@ -22,7 +23,7 @@ public record ReviewView(
      */
     public ReviewView(int rating, String comment, LocalDateTime createdAt, String reviewerName) {
         this(rating, comment, createdAt, reviewerName, java.util.List.of(), java.util.List.of(),
-                null, null);
+                null, null, null);
     }
 
     /** Chuoi sao hien thi, vi du "★★★★★" (tinh o Java de template khoi dung String.repeat). */

@@ -5,6 +5,7 @@ import com.luminous.dto.OrderLineItem;
 import com.luminous.dto.OrderRow;
 import com.luminous.dto.Vnd;
 import com.luminous.model.OrderDetail;
+import com.luminous.model.OrderVoucher;
 import com.luminous.model.enums.OrderStatus;
 import com.luminous.model.Orders;
 import com.luminous.model.Payment;
@@ -17,9 +18,11 @@ import com.luminous.model.User;
 import com.luminous.repository.UserRepository;
 import com.luminous.repository.order.OrderDetailRepository;
 import com.luminous.repository.order.OrderRepository;
+import com.luminous.repository.order.OrderVoucherRepository;
 import com.luminous.repository.order.PaymentRepository;
 import com.luminous.repository.order.PointTransactionRepository;
 import com.luminous.repository.product.ProductVariantRepository;
+import com.luminous.repository.voucher.VoucherRepository;
 import com.luminous.service.ProductImage;
 import com.luminous.service.notification.NotificationService;
 import org.springframework.data.domain.Page;
@@ -62,6 +65,8 @@ public class AdminOrderService {
     private final PointTransactionRepository pointTransactions;
     private final ProductVariantRepository variants;
     private final PaymentRepository payments;
+    private final OrderVoucherRepository orderVouchers;
+    private final VoucherRepository vouchers;
     private final NotificationService notifications;
 
     public AdminOrderService(OrderRepository orders,
@@ -70,6 +75,8 @@ public class AdminOrderService {
                              PointTransactionRepository pointTransactions,
                              ProductVariantRepository variants,
                              PaymentRepository payments,
+                             OrderVoucherRepository orderVouchers,
+                             VoucherRepository vouchers,
                              NotificationService notifications) {
         this.orders = orders;
         this.orderDetails = orderDetails;
@@ -77,6 +84,8 @@ public class AdminOrderService {
         this.pointTransactions = pointTransactions;
         this.variants = variants;
         this.payments = payments;
+        this.orderVouchers = orderVouchers;
+        this.vouchers = vouchers;
         this.notifications = notifications;
     }
 
@@ -570,9 +579,18 @@ public class AdminOrderService {
             default -> {
             }
         }
+        OrderStatus previous = order.getStatus();
         order.setStatus(target);
         order.setUpdatedAt(LocalDateTime.now());
         orders.save(order);
+        // Kho / diem / voucher chi doi khi trang thai that su chuyen
+        if (target == OrderStatus.CANCELLED) {
+            restoreOrderConsumption(order);
+        } else if (target == OrderStatus.RETURNED) {
+            restoreStock(order);
+        } else if (previous == OrderStatus.CANCELLED && target == OrderStatus.PENDING) {
+            reconsumeOrderConsumption(order);
+        }
         if (target == OrderStatus.COMPLETED) {
             awardPoints(order);
         }
@@ -589,6 +607,70 @@ public class AdminOrderService {
             notifications.notify(order.getUser().getId(), "ORDER",
                     "Đơn hàng " + order.getOrderCode() + " — " + statusLabel(target),
                     message, "/account/orders");
+        }
+    }
+
+    // trả kho
+    private void restoreStock(Orders order) {
+        for (OrderDetail detail : orderDetails.findByOrderIdOrderByIdAsc(order.getId())) {
+            if (detail.getVariant() == null || detail.getQuantity() == null || detail.getQuantity() <= 0) {
+                continue;
+            }
+            variants.incrementStock(detail.getVariant().getId(), detail.getQuantity());
+        }
+    }
+
+    // hủy đơn
+    private void restoreOrderConsumption(Orders order) {
+        restoreStock(order);
+        int usedPoints = order.getUsedPoints() == null ? 0 : order.getUsedPoints();
+        if (usedPoints > 0 && order.getUser() != null) {
+            User user = users.findById(order.getUser().getId()).orElse(null);
+            if (user != null) {
+                int balance = (user.getPointBalance() == null ? 0 : user.getPointBalance()) + usedPoints;
+                user.setPointBalance(balance);
+                users.save(user);
+                PointTransaction refund = new PointTransaction();
+                refund.setUser(user);
+                refund.setOrderId(order.getId());
+                refund.setType("REFUND");
+                refund.setPoints(usedPoints);
+                refund.setBalanceAfter(balance);
+                refund.setDescription("Hoàn điểm cho đơn hàng " + order.getOrderCode() + " đã hủy");
+                pointTransactions.save(refund);
+            }
+        }
+        for (OrderVoucher orderVoucher : orderVouchers.findByOrder_Id(order.getId())) {
+            if (orderVoucher.getVoucher() != null) {
+                vouchers.decrementUsedCount(orderVoucher.getVoucher().getId());
+            }
+        }
+    }
+
+    // Mo lai don da huy (CANCELLED -> PENDING)
+    private void reconsumeOrderConsumption(Orders order) {
+        for (OrderDetail detail : orderDetails.findByOrderIdOrderByIdAsc(order.getId())) {
+            if (detail.getVariant() == null || detail.getQuantity() == null || detail.getQuantity() <= 0) {
+                continue;
+            }
+            if (variants.decrementStock(detail.getVariant().getId(), detail.getQuantity()) == 0) {
+                int left = variants.findById(detail.getVariant().getId())
+                        .map(v -> v.getStockQuantity() == null ? 0 : v.getStockQuantity())
+                        .orElse(0);
+                throw new IllegalArgumentException("Sản phẩm " + detail.getVariant().getProduct().getName()
+                        + " chỉ còn " + left);
+            }
+        }
+        int usedPoints = order.getUsedPoints() == null ? 0 : order.getUsedPoints();
+        if (usedPoints > 0 && order.getUser() != null
+                && users.deductPoints(order.getUser().getId(), usedPoints) == 0) {
+            throw new IllegalArgumentException("Số điểm không đủ để mở lại đơn hàng");
+        }
+        for (OrderVoucher orderVoucher : orderVouchers.findByOrder_Id(order.getId())) {
+            if (orderVoucher.getVoucher() != null
+                    && vouchers.incrementUsedCount(orderVoucher.getVoucher().getId()) == 0) {
+                throw new IllegalArgumentException("Mã giảm giá đã hết lượt sử dụng");
+            }
         }
     }
 
