@@ -5,12 +5,14 @@ import com.luminous.dto.CustomerRow;
 import com.luminous.dto.OrderRow;
 import com.luminous.dto.ReviewRow;
 import com.luminous.model.enums.OrderStatus;
+import com.luminous.model.enums.ReturnRequestStatus;
 import com.luminous.model.Role;
 import com.luminous.model.User;
 import com.luminous.repository.RoleRepository;
 import com.luminous.repository.UserRepository;
 import com.luminous.repository.order.OrderDetailRepository;
 import com.luminous.repository.order.OrderRepository;
+import com.luminous.repository.returns.ReturnRequestRepository;
 import com.luminous.repository.review.ReviewRepository;
 import com.luminous.service.ProductImage;
 import org.springframework.dao.OptimisticLockingFailureException;
@@ -38,19 +40,22 @@ public class AdminCustomerService {
     private final OrderDetailRepository orderDetails;
     private final ReviewRepository reviews;
     private final PasswordEncoder passwords;
+    private final ReturnRequestRepository returnRequests;
 
     public AdminCustomerService(UserRepository users,
                                 RoleRepository roles,
                                 OrderRepository orders,
                                 OrderDetailRepository orderDetails,
                                 ReviewRepository reviews,
-                                PasswordEncoder passwords) {
+                                PasswordEncoder passwords,
+                                ReturnRequestRepository returnRequests) {
         this.users = users;
         this.roles = roles;
         this.orders = orders;
         this.orderDetails = orderDetails;
         this.reviews = reviews;
         this.passwords = passwords;
+        this.returnRequests = returnRequests;
     }
 
     public Page<CustomerRow> page(String q, String role, Boolean active, String sort,
@@ -136,7 +141,9 @@ public class AdminCustomerService {
                         order.getStatus(),
                         AdminOrderService.statusLabel(order.getStatus()),
                         (int) orderDetails.countByOrderId(order.getId()),
-                        order.getSalesChannel()))
+                        order.getSalesChannel(),
+                        returnRequests.findTopByOrderIdAndStatus(order.getId(),
+                                ReturnRequestStatus.PENDING).isPresent()))
                 .toList();
     }
 

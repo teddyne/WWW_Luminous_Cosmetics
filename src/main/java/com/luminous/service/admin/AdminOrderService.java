@@ -11,6 +11,7 @@ import com.luminous.model.Orders;
 import com.luminous.model.Payment;
 import com.luminous.model.enums.PaymentMethod;
 import com.luminous.model.enums.PaymentStatus;
+import com.luminous.model.enums.ReturnRequestStatus;
 import com.luminous.model.PointTransaction;
 import com.luminous.model.ProductVariant;
 import com.luminous.model.enums.SalesChannel;
@@ -22,9 +23,11 @@ import com.luminous.repository.order.OrderVoucherRepository;
 import com.luminous.repository.order.PaymentRepository;
 import com.luminous.repository.order.PointTransactionRepository;
 import com.luminous.repository.product.ProductVariantRepository;
+import com.luminous.repository.returns.ReturnRequestRepository;
 import com.luminous.repository.voucher.VoucherRepository;
 import com.luminous.service.ProductImage;
 import com.luminous.service.notification.NotificationService;
+import com.luminous.service.refund.RefundService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -68,6 +71,8 @@ public class AdminOrderService {
     private final OrderVoucherRepository orderVouchers;
     private final VoucherRepository vouchers;
     private final NotificationService notifications;
+    private final RefundService refundService;
+    private final ReturnRequestRepository returnRequests;
 
     public AdminOrderService(OrderRepository orders,
                              OrderDetailRepository orderDetails,
@@ -77,7 +82,9 @@ public class AdminOrderService {
                              PaymentRepository payments,
                              OrderVoucherRepository orderVouchers,
                              VoucherRepository vouchers,
-                             NotificationService notifications) {
+                             NotificationService notifications,
+                             RefundService refundService,
+                             ReturnRequestRepository returnRequests) {
         this.orders = orders;
         this.orderDetails = orderDetails;
         this.users = users;
@@ -87,6 +94,8 @@ public class AdminOrderService {
         this.orderVouchers = orderVouchers;
         this.vouchers = vouchers;
         this.notifications = notifications;
+        this.refundService = refundService;
+        this.returnRequests = returnRequests;
     }
 
     public static String statusLabel(OrderStatus status) {
@@ -120,6 +129,69 @@ public class AdminOrderService {
             items.add(new StepItem(STEPS.get(i).name(), STEPS.get(i).label(), state, times.get(i)));
         }
         return items;
+    }
+
+    /** Don tra truoc (CK/MoMo/VNPay) chua thanh toan. */
+    private boolean isPrepaidUnpaid(Orders order) {
+        Payment payment = paymentOf(order.getId());
+        return payment != null && payment.getPaymentMethod() != null
+                && payment.getPaymentMethod() != PaymentMethod.COD
+                && payment.getPaymentStatus() != PaymentStatus.PAID;
+    }
+
+    private String unpaidMessage(Orders order) {
+        Payment payment = paymentOf(order.getId());
+        String method = payment != null && payment.getPaymentMethod() != null
+                ? payment.getPaymentMethod().label() : "trả trước";
+        return "Đơn hàng chưa thanh toán (" + method + "). Chỉ xác nhận, giao hàng và hoàn thành sau khi khách đã thanh toán.";
+    }
+
+    /** Ket qua doi phuong thuc thanh toan. */
+    public enum ChangePaymentMethodResult {
+        SUCCESS, NOT_FOUND, NOT_ALLOWED, DEADLINE_PASSED
+    }
+
+    /**
+     * Doi phuong thuc thanh toan cua don PENDING chua tra (khach doi y o trang
+     * chi tiet don). Chi doi khi don con PENDING va tien chua tra; doi xong thi
+     * xoa bao "da thanh toan" cu + ma giao dich khach nhap (chung thuoc phuong
+     * thuc cu, khach bao lai sau khi tra theo phuong thuc moi). Han thanh toan
+     * tinh lai theo phuong thuc moi tu ngay dat don (MoMo/VNPay 30 phut, nhu
+     * OrderAutoCancelService) nen don cu khong doi sang 2 phuong thuc nay duoc
+     * nua khi da qua han; chuyen khoan 24 gio va COD khong tu huy nen doi thoai mai.
+     */
+    @Transactional
+    public ChangePaymentMethodResult changePaymentMethod(Integer orderId, Integer userId, PaymentMethod target) {
+        Orders order = orders.findById(orderId).orElse(null);
+        if (order == null || order.getUser() == null || !order.getUser().getId().equals(userId)) {
+            return ChangePaymentMethodResult.NOT_FOUND;
+        }
+        if (order.getStatus() != OrderStatus.PENDING) {
+            return ChangePaymentMethodResult.NOT_ALLOWED;
+        }
+        Payment payment = paymentOf(orderId);
+        if (payment == null || payment.getPaymentStatus() == PaymentStatus.PAID) {
+            return ChangePaymentMethodResult.NOT_ALLOWED;
+        }
+        if (target == null || target == payment.getPaymentMethod()) {
+            return ChangePaymentMethodResult.NOT_ALLOWED;
+        }
+        LocalDateTime deadline = switch (target) {
+            case VNPAY, MOMO -> order.getOrderDate() == null ? null : order.getOrderDate().plusMinutes(30);
+            default -> null; // BANK_TRANSFER 24 gio, COD khong tu huy.
+        };
+        if (deadline != null && LocalDateTime.now().isAfter(deadline)) {
+            return ChangePaymentMethodResult.DEADLINE_PASSED;
+        }
+        payment.setPaymentMethod(target);
+        payment.setTransactionCode(null);
+        payments.save(payment);
+        if (order.getVietqrClaimedAt() != null) {
+            order.setVietqrClaimedAt(null);
+            order.setUpdatedAt(LocalDateTime.now());
+            orders.save(order);
+        }
+        return ChangePaymentMethodResult.SUCCESS;
     }
 
     public Payment paymentOf(Integer orderId) {
@@ -504,6 +576,14 @@ public class AdminOrderService {
         if (order.getStatus() != OrderStatus.DELIVERED) {
             throw new IllegalArgumentException("Chỉ hoàn thành được đơn đang ở trạng thái đã giao");
         }
+        // Don tra truoc chua thanh toan thi khong hoan thanh (khach bam "Da
+        // nhan hang" hay job tu dong sau 3 ngay deu bi chan): chua tra tien
+        // ma hoan thanh thi cong diem tich vo ly va don dong lai khi chua thu
+        // duoc tien. Khach tra tien truoc bang nut "Thanh toan lai" roi moi
+        // xac nhan duoc.
+        if (isPrepaidUnpaid(order)) {
+            throw new IllegalArgumentException(unpaidMessage(order));
+        }
         order.setStatus(OrderStatus.COMPLETED);
         order.setCompletedAt(LocalDateTime.now());
         order.setUpdatedAt(LocalDateTime.now());
@@ -553,6 +633,17 @@ public class AdminOrderService {
             throw new IllegalArgumentException("Không thể chuyển từ "
                     + statusLabel(order.getStatus()) + " sang " + statusLabel(target));
         }
+        // Don tra truoc (CK/MoMo/VNPay) chua thanh toan thi admin khong duoc
+        // xac nhan / giao hang: may trang thai chi kiem tra thu tu chuyen,
+        // khong kiem tra tien. COD tra khi nhan hang nen khong chan; don tai
+        // quay da PAID ngay khi tao; don khong co ban ghi Payment thi khong
+        // ket luan duoc nen cho qua. COMPLETED chan o completeOrder() vi
+        // changeStatus khong di toi COMPLETED (xem OrderStatus.next).
+        if ((target == OrderStatus.CONFIRMED || target == OrderStatus.SHIPPING
+                || target == OrderStatus.DELIVERED)
+                && isPrepaidUnpaid(order)) {
+            throw new IllegalStateException(unpaidMessage(order));
+        }
         if (target == OrderStatus.CANCELLED) {
             if (cancelReason == null || cancelReason.isBlank()) {
                 throw new IllegalArgumentException("Vui lòng nhập lý do hủy đơn hàng");
@@ -587,12 +678,23 @@ public class AdminOrderService {
         if (target == OrderStatus.CANCELLED) {
             restoreOrderConsumption(order);
         } else if (target == OrderStatus.RETURNED) {
+            // Tra hang: tra kho + tra diem da dung + thu hoi diem tich don
+            // (neu don da COMPLETED va da cong diem). Voucher KHONG tra lai
+            // (ghi trong modal tra hang): ma da dung thi mat luot.
             restoreStock(order);
+            restoreUsedPoints(order);
+            revokeEarnedPoints(order);
         } else if (previous == OrderStatus.CANCELLED && target == OrderStatus.PENDING) {
             reconsumeOrderConsumption(order);
         }
         if (target == OrderStatus.COMPLETED) {
             awardPoints(order);
+        }
+        // Don huy/tra co tra truoc: dam bao co ban ghi hoan tien PENDING de
+        // tien khong "mat" am tham (khach chon hinh thuc o modal, admin chon
+        // hinh thuc luc bam "Da chuyen tien" neu don do admin huy tay).
+        if (target == OrderStatus.CANCELLED || target == OrderStatus.RETURNED) {
+            refundService.ensurePendingRefund(order, paymentOf(order.getId()), "Quản trị viên");
         }
         if (order.getUser() != null) {
             String message = switch (target) {
@@ -601,7 +703,7 @@ public class AdminOrderService {
                 case DELIVERED -> "Đơn hàng của bạn đã giao. Bạn có 3 ngày để xác nhận, trả hàng hoặc đánh giá.";
                 case CANCELLED -> "Đơn hàng đã hủy"
                         + (order.getCancelReason() != null ? " (" + order.getCancelReason() + ")" : "") + ".";
-                case RETURNED -> "Shop đã nhận yêu cầu trả hàng của bạn và sẽ liên hệ để nhận lại hàng, hoàn tiền.";
+                case RETURNED -> "Đơn hàng của bạn đã được chuyển sang trả hàng. Shop sẽ liên hệ để nhận lại hàng, hoàn tiền.";
                 default -> "Trạng thái đơn hàng đã cập nhật.";
             };
             notifications.notify(order.getUser().getId(), "ORDER",
@@ -623,6 +725,17 @@ public class AdminOrderService {
     // hủy đơn
     private void restoreOrderConsumption(Orders order) {
         restoreStock(order);
+        restoreUsedPoints(order);
+        for (OrderVoucher orderVoucher : orderVouchers.findByOrder_Id(order.getId())) {
+            if (orderVoucher.getVoucher() != null) {
+                vouchers.decrementUsedCount(orderVoucher.getVoucher().getId());
+            }
+        }
+    }
+
+    // Tra lai diem khach da dung de thanh toan don nay (huy don va tra hang
+    // deu tra; khong phu thuoc hinh thuc hoan tien).
+    private void restoreUsedPoints(Orders order) {
         int usedPoints = order.getUsedPoints() == null ? 0 : order.getUsedPoints();
         if (usedPoints > 0 && order.getUser() != null) {
             User user = users.findById(order.getUser().getId()).orElse(null);
@@ -636,15 +749,46 @@ public class AdminOrderService {
                 refund.setType("REFUND");
                 refund.setPoints(usedPoints);
                 refund.setBalanceAfter(balance);
-                refund.setDescription("Hoàn điểm cho đơn hàng " + order.getOrderCode() + " đã hủy");
+                refund.setDescription("Hoàn điểm cho đơn hàng " + order.getOrderCode()
+                        + (order.getStatus() == OrderStatus.RETURNED ? " đã trả hàng" : " đã hủy"));
                 pointTransactions.save(refund);
             }
         }
-        for (OrderVoucher orderVoucher : orderVouchers.findByOrder_Id(order.getId())) {
-            if (orderVoucher.getVoucher() != null) {
-                vouchers.decrementUsedCount(orderVoucher.getVoucher().getId());
-            }
+    }
+
+    // Don huy/tra KHONG cong diem tich don hang: neu don da COMPLETED va da
+    // cong diem tich (total/1000) thi tra hang thu hoi lai so diem do. Neu
+    // khach da tieu het diem thi chi thu hoi den het so du (ve 0).
+    private void revokeEarnedPoints(Orders order) {
+        if (order.getUser() == null) {
+            return;
         }
+        PointTransaction earn = pointTransactions
+                .findFirstByOrderIdAndType(order.getId(), "EARN").orElse(null);
+        if (earn == null || earn.getPoints() == null || earn.getPoints() <= 0) {
+            return;
+        }
+        User user = users.findById(order.getUser().getId()).orElse(null);
+        if (user == null) {
+            return;
+        }
+        int balance = user.getPointBalance() == null ? 0 : user.getPointBalance();
+        int revoke = Math.min(balance, earn.getPoints());
+        if (revoke <= 0) {
+            return;
+        }
+        // Cap nhat qua entity (khong dung UPDATE bulk o day de tranh ghi de
+        // so du vua cong lai o restoreUsedPoints trong cung transaction).
+        user.setPointBalance(balance - revoke);
+        users.save(user);
+        PointTransaction tx = new PointTransaction();
+        tx.setUser(user);
+        tx.setOrderId(order.getId());
+        tx.setType("REVOKE");
+        tx.setPoints(-revoke);
+        tx.setBalanceAfter(balance - revoke);
+        tx.setDescription("Thu hồi điểm tích từ đơn " + order.getOrderCode() + " do trả hàng");
+        pointTransactions.save(tx);
     }
 
     // Mo lai don da huy (CANCELLED -> PENDING)
@@ -706,6 +850,8 @@ public class AdminOrderService {
 
     private OrderRow toRow(Orders order) {
         int items = (int) orderDetails.countByOrderId(order.getId());
+        boolean pendingReturn = returnRequests
+                .findTopByOrderIdAndStatus(order.getId(), ReturnRequestStatus.PENDING).isPresent();
         return new OrderRow(
                 order.getId(),
                 order.getOrderCode(),
@@ -716,7 +862,8 @@ public class AdminOrderService {
                 order.getStatus(),
                 statusLabel(order.getStatus()),
                 items,
-                order.getSalesChannel());
+                order.getSalesChannel(),
+                pendingReturn);
     }
 
     private static String blankToNull(String value) {

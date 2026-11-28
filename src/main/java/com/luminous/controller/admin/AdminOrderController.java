@@ -1,8 +1,13 @@
 package com.luminous.controller.admin;
 
 import com.luminous.dto.OrderCreateForm;
+import com.luminous.model.enums.RefundMethod;
 import com.luminous.security.CustomUserDetails;
+import com.luminous.service.FileStorageService;
 import com.luminous.service.admin.AdminOrderService;
+import com.luminous.service.notification.NotificationService;
+import com.luminous.service.refund.RefundService;
+import com.luminous.service.returns.ReturnRequestService;
 import com.luminous.service.shop.CheckoutService;
 import jakarta.persistence.OptimisticLockException;
 import org.springframework.dao.OptimisticLockingFailureException;
@@ -16,6 +21,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.io.IOException;
 import java.time.LocalDateTime;
@@ -29,10 +35,18 @@ public class AdminOrderController {
 
     private final AdminOrderService service;
     private final CheckoutService checkoutService;
+    private final RefundService refundService;
+    private final FileStorageService fileStorage;
+    private final ReturnRequestService returnService;
 
-    public AdminOrderController(AdminOrderService service, CheckoutService checkoutService) {
+    public AdminOrderController(AdminOrderService service, CheckoutService checkoutService,
+                                RefundService refundService, FileStorageService fileStorage,
+                                ReturnRequestService returnService) {
         this.service = service;
         this.checkoutService = checkoutService;
+        this.refundService = refundService;
+        this.fileStorage = fileStorage;
+        this.returnService = returnService;
     }
 
     @GetMapping
@@ -136,6 +150,16 @@ public class AdminOrderController {
         model.addAttribute("statusLabel", AdminOrderService.statusLabel(order.getStatus()));
         model.addAttribute("payment", service.paymentOf(id));
         model.addAttribute("paymentMethod", service.paymentMethodLabel(id));
+        refundService.refundOf(id).ifPresent(refund -> {
+            model.addAttribute("refund", refund);
+            model.addAttribute("refundHistory", refundService.historyOf(refund.getId()));
+            model.addAttribute("refundProcessedByName",
+                    refund.getProcessedBy() == null ? null : service.createdByName(refund.getProcessedBy()));
+        });
+        returnService.latestFor(id).ifPresent(request -> {
+            model.addAttribute("returnRequest", request);
+            model.addAttribute("returnRequestMedia", returnService.mediaOf(request.getId()));
+        });
         model.addAttribute("createdByName", service.createdByName(order.getCreatedBy()));
         model.addAttribute("printDate", LocalDateTime.now());
         model.addAttribute("print", print);
@@ -195,6 +219,38 @@ public class AdminOrderController {
                 redirect.addFlashAttribute("toast", "Không xác nhận được: đơn không dùng chuyển khoản hoặc chưa có thanh toán.");
                 redirect.addFlashAttribute("toastType", "error");
             }
+        }
+        return "redirect:/admin/orders/" + id;
+    }
+
+    /**
+     * Admin bam "Da chuyen tien" o the Hoan tien: ghi ma giao dich + ghi chu +
+     * anh chung tu (hoa don chuyen khoan) vao lich su xu ly. Chi duoc khi yeu
+     * cau hoan tien dang o trang thai PENDING.
+     */
+    @PostMapping("/{id}/refund/complete")
+    public String completeRefund(@PathVariable Integer id,
+                                 @RequestParam(required = false) String refundMethod,
+                                 @RequestParam(required = false) String transactionCode,
+                                 @RequestParam(required = false) String note,
+                                 @RequestParam(required = false) MultipartFile proof,
+                                 @AuthenticationPrincipal CustomUserDetails admin,
+                                 RedirectAttributes redirect) {
+        try {
+            var order = service.detail(id);
+            String proofUrl = null;
+            if (proof != null && !proof.isEmpty()) {
+                proofUrl = fileStorage.store(proof, "refunds", "hoan-tien-" + order.getOrderCode());
+            }
+            Integer adminId = admin == null ? null : admin.getUser().getId();
+            String adminName = admin == null ? "Quản trị viên" : admin.getUser().getFullName();
+            refundService.completeRefund(order, RefundMethod.from(refundMethod),
+                    transactionCode, note, proofUrl, adminId, adminName);
+            redirect.addFlashAttribute("toast", "Đã xác nhận hoàn tiền cho đơn " + order.getOrderCode());
+            redirect.addFlashAttribute("toastType", "success");
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            redirect.addFlashAttribute("toast", e.getMessage());
+            redirect.addFlashAttribute("toastType", "error");
         }
         return "redirect:/admin/orders/" + id;
     }

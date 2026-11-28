@@ -15,7 +15,8 @@ public record OrderRow(
         OrderStatus status,
         String statusLabel,
         int itemCount,
-        SalesChannel salesChannel) {
+        SalesChannel salesChannel,
+        boolean hasPendingReturn) {
 
     public String totalText() {
         return Vnd.format(totalAmount);

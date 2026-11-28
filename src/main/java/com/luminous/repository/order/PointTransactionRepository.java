@@ -8,5 +8,7 @@ public interface PointTransactionRepository extends JpaRepository<PointTransacti
 
     boolean existsByOrderIdAndType(Integer orderId, String type);
 
+    java.util.Optional<PointTransaction> findFirstByOrderIdAndType(Integer orderId, String type);
+
     List<PointTransaction> findByUserIdOrderByCreatedAtDesc(Integer userId);
 }

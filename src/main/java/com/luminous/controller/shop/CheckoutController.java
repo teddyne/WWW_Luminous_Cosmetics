@@ -1,5 +1,6 @@
 package com.luminous.controller.shop;
 
+import com.luminous.controller.account.AccountController;
 import com.luminous.dto.CartLine;
 import com.luminous.model.Address;
 import com.luminous.model.Orders;
@@ -435,6 +436,9 @@ public class CheckoutController {
         model.addAttribute("order", order);
         model.addAttribute("details", checkoutService.detailsOf(order.getId()));
         model.addAttribute("payment", payment);
+        // Nhan trang thai khop voi tab Don mua (PENDING chua tra thi ghi
+        // "Cho thanh toan", khong phai "Cho xac nhan" nhu OrderStatus.label()).
+        model.addAttribute("statusLabel", AccountController.displayStatusLabel(order, payment));
         model.addAttribute("paid", payment != null && payment.getPaymentStatus() == PaymentStatus.PAID);
         model.addAttribute("message", message);
         model.addAttribute("orderCode", order.getOrderCode());

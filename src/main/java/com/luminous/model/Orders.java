@@ -104,7 +104,7 @@ public class Orders {
 
     // Gio khach bam "Tôi đã chuyển khoản" (VietQR).
     @Column(name = "vietqr_claimed_at")
-    private LocalDateTime vietqrClaimedAt;
+        private LocalDateTime vietqrClaimedAt;
 
     @Column(name = "returnedAt")
     private LocalDateTime returnedAt;

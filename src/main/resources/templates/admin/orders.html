@@ -21,6 +21,7 @@
         <option value="SHIPPING" th:selected="${status == 'SHIPPING'}">Đang giao</option>
         <option value="DELIVERED" th:selected="${status == 'DELIVERED'}">Đã giao</option>
         <option value="COMPLETED" th:selected="${status == 'COMPLETED'}">Hoàn thành</option>
+        <option value="RETURNED" th:selected="${status == 'RETURNED'}">Trả hàng</option>
         <option value="CANCELLED" th:selected="${status == 'CANCELLED'}">Đã hủy</option>
       </select>
       <select name="channel" class="form-select" style="width: 200px;" onchange="this.form.submit()">
@@ -80,6 +81,7 @@
               <td class="text-end fw-semibold" th:text="${item.totalText()}">0đ</td>
               <td>
                 <span class="badge-status" th:classappend="' st-' + ${item.status}" th:text="${item.statusLabel}">Chờ xác nhận</span>
+                <a th:href="@{/admin/returns}" class="badge-status st-pending-return d-block mt-1 text-decoration-none" th:if="${item.hasPendingReturn()}">Chờ duyệt trả hàng</a>
               </td>
               <td>
                 <div class="admin-row-actions">

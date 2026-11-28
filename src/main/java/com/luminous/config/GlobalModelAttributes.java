@@ -79,4 +79,16 @@ public class GlobalModelAttributes {
         }
         return 0;
     }
+
+    /** So su kien chung cua shop chua doc (huy hieu chuong o topbar admin). Chi tinh cho admin. */
+    @ModelAttribute("adminUnreadCount")
+    public long adminUnreadCount(Authentication authentication) {
+        if (authentication != null && authentication.getPrincipal() instanceof CustomUserDetails details) {
+            return users.findById(details.getUser().getId())
+                    .filter(user -> user.getRole() != null && user.getRole().isAdmin())
+                    .map(user -> notifications.countByScopeAndIsReadFalse("ADMIN"))
+                    .orElse(0L);
+        }
+        return 0;
+    }
 }

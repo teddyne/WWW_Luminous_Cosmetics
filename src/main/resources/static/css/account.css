@@ -40,13 +40,14 @@
 .profile-social-icon.facebook { background: #1877f2; }
 .profile-social-icon.google { background: #fff; color: #ea4335; border: 1px solid #dee2e6; }
 
-/* ---------- Don mua: tab loc + the don ---------- */
-.order-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
-.order-tab { padding: 8px 16px; border-radius: 999px; border: 1px solid #dee2e6; background: #fff; color: var(--lum-text); text-decoration: none; font-size: 14px; font-weight: 600; }
-.order-tab:hover { border-color: var(--lum-green); color: var(--lum-green-dark); }
-.order-tab.active { background: var(--lum-green); border-color: var(--lum-green); color: #fff; }
+/* ---------- Don mua: thanh tab kieu Shopee (nen trang, tab dang chon gach chan xanh) ---------- */
+.order-tabs { display: flex; background: #fff; border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,.05); margin-bottom: 20px; overflow-x: auto; scrollbar-width: none; }
+.order-tabs::-webkit-scrollbar { display: none; }
+.order-tab { flex: 1 0 auto; padding: 14px 18px; border-bottom: 2px solid transparent; background: #fff; color: var(--lum-text); text-decoration: none; font-size: 14px; font-weight: 600; text-align: center; white-space: nowrap; }
+.order-tab:hover { color: var(--lum-green-dark); }
+.order-tab.active { color: var(--lum-green-dark); border-bottom-color: var(--lum-green); }
 .order-tab .count-badge { display: inline-block; min-width: 20px; padding: 1px 6px; margin-left: 4px; border-radius: 999px; background: #eef0ee; color: var(--lum-text); font-size: 12px; }
-.order-tab.active .count-badge { background: rgba(255,255,255,.25); color: #fff; }
+.order-tab.active .count-badge { background: var(--lum-green-soft); color: var(--lum-green-dark); }
 .order-card { background: #fff; border-radius: 16px; box-shadow: 0 4px 16px rgba(0,0,0,.05); margin-bottom: 16px; overflow: hidden; }
 .order-card-head { display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; padding: 14px 20px; border-bottom: 1px solid #f0f0f0; }
 .order-status-badge { font-size: 13px; font-weight: 700; padding: 4px 12px; border-radius: 999px; background: var(--lum-green-soft); color: var(--lum-green-dark); }
@@ -59,8 +60,13 @@
 .pay-badge.paid { background: var(--lum-green); color: #fff; }
 .pay-badge.pending { background: #fff3cd; color: #856404; }
 .pay-badge.claimed { background: #e3f2fd; color: #1565c0; }
+.pay-badge.pending-return { background: #fef3c7; color: #92400e; }
 .claimed-note { background: #E0F4E3; color: #1D5420; border-radius: 12px; padding: 12px 16px; font-size: 14px; }
 .order-pay-box { border: 1px solid #dee2e6; border-radius: 12px; padding: 12px 16px; background: #fbfdfb; }
+.pay-box-main { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
+.pay-box-info { min-width: 0; }
+.pay-box-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pay-box-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .order-line { display: flex; gap: 12px; padding: 14px 20px; border-bottom: 1px solid #f6f6f6; align-items: center; }
 .order-line:last-of-type { border-bottom: 0; }
 .order-line img { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; border: 1px solid #eee; flex-shrink: 0; }
@@ -219,3 +225,35 @@
   .review-success-box { padding: 24px 16px; }
   .notif-item { padding: 12px 8px; }
 }
+
+/* ---------- Don mua: dong hoan tien tren the don ---------- */
+.refund-line { color: var(--lum-text); }
+.refund-status.pending { color: #856404; font-weight: 700; }
+.refund-status.done { color: var(--lum-green-dark); font-weight: 700; }
+
+/* ---------- Don mua: modal huy don / tra hang ---------- */
+.lum-modal .modal-header { border-bottom: 1px solid #f0f0f0; }
+.lum-modal .modal-title { font-weight: 800; }
+.lum-modal-order { color: var(--lum-muted); font-size: 14px; margin-bottom: 12px; }
+.lum-modal-order strong { color: var(--lum-text); }
+.lum-radio-list { display: flex; flex-direction: column; gap: 8px; }
+.lum-radio-card { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border: 1px solid #dee2e6; border-radius: 12px; cursor: pointer; font-size: 14px; margin: 0; }
+.lum-radio-card:hover { border-color: var(--lum-green); }
+.lum-radio-card input[type="radio"] { margin-top: 3px; accent-color: var(--lum-green); flex-shrink: 0; }
+.lum-radio-card:has(input:checked) { border-color: var(--lum-green); background: var(--lum-green-soft); }
+.lum-situation-card strong { font-weight: 600; }
+.lum-refund-summary { background: var(--lum-green-soft); border-radius: 10px; padding: 10px 12px; font-size: 14px; }
+
+/* ---------- Don mua: hop trang thai hoan tien (kieu Shopee) ---------- */
+.refund-box { background: #fff; border: 1px solid #e7f3e7; border-radius: 12px; padding: 16px 18px; }
+.refund-steps { display: flex; gap: 0; margin-bottom: 10px; }
+.refund-step { flex: 1; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--lum-muted); padding-bottom: 10px; border-bottom: 2px solid #e9ecef; }
+.refund-step .refund-dot { width: 12px; height: 12px; border-radius: 50%; background: #ced4da; flex-shrink: 0; }
+.refund-step.done { color: var(--lum-green-dark); border-bottom-color: var(--lum-green); }
+.refund-step.done .refund-dot { background: var(--lum-green); }
+.refund-step.current { color: #856404; border-bottom-color: #ffc107; }
+.refund-step.current .refund-dot { background: #ffc107; }
+.refund-title { font-size: 17px; font-weight: 800; margin: 4px 0 8px; }
+.refund-meta { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px dashed #e5e5e5; font-size: 14px; }
+.refund-meta-row { display: flex; justify-content: space-between; gap: 12px; }
+.refund-history-row { display: flex; gap: 10px; font-size: 13px; padding: 4px 0; border-top: 1px solid #f0f0f0; }

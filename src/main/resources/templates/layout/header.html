@@ -53,7 +53,6 @@
             <li th:if="${currentUser.admin}"><a class="dropdown-item" th:href="@{/admin}" th:text="#{header.adminPage}">Trang quản trị</a></li>
             <li><a class="dropdown-item" th:href="@{/account/profile}" th:text="#{header.profile}">Hồ Sơ Của Tôi</a></li>
             <li><a class="dropdown-item" th:href="@{/account/orders}" th:text="#{header.orders}">Đơn Mua</a></li>
-            <li><a class="dropdown-item" th:href="@{/cart}" th:text="#{header.cart}">Giỏ hàng</a></li>
             <li>
               <form th:action="@{/logout}" method="post" class="m-0">
                 <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>

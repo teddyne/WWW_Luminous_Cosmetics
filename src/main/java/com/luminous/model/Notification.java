@@ -6,7 +6,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import java.time.LocalDateTime;
 
-/** Thong bao cho khach: dat don, doi trang thai don, cong diem, danh gia... */
+/** Thong bao: ca nhan cua 1 tai khoan (scope USER), hoac su kien chung cua shop cho trang quan tri (scope ADMIN). */
 @Getter
 @Setter
 @NoArgsConstructor
@@ -19,8 +19,13 @@ public class Notification {
     @Column(name = "notificationID")
     private Integer id;
 
-    @Column(name = "userID", nullable = false)
+    /** Nguoi nhan. NULL = thong bao chung cua shop (scope ADMIN), khong gan tai khoan nao. */
+    @Column(name = "userID")
     private Integer userId;
+
+    /** USER: thong bao ca nhan cua 1 tai khoan; ADMIN: su kien chung cua shop cho trang quan tri. */
+    @Column(name = "scope", nullable = false, length = 20)
+    private String scope = "USER";
 
     /** ORDER / POINTS / REVIEW / RETURN / SYSTEM. */
     @Column(name = "notificationType", nullable = false)

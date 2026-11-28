@@ -1,29 +1,92 @@
 USE LUMINOUS_DB;
-INSERT INTO ProductVariant
-(productID, sku, barcode, size, shadeName, hexCode, price, salePrice, stockQuantity, ingredients, suitableSkinType, imgUrl, isActive)
-VALUES
-    (1, 'P041360-B', NULL, '1.5gr', '222 Cam Đất', '#C05621', 850000.00, 549000.00, 30, 'HYDROGENATED POLYDECENE,DIMETHICONE,POLYETHYLENE,SILICA,DIMETHICONE CROSSPOLYMER,EUPHORBIA CERIFERA (CANDELILLA) WAX,VINYL DIMETHICONE/METHICONE SILSESQUIOXANE CROSSPOLYMER,ETHYLHEXYL PALMITATE,BUTYROSPERMUM PARKII (SHEA) BUTTER,PRUNUS AMYGDALUS DULCIS (SWEET ALMOND) OIL,PUNICA GRANATUM FLOWER EXTRACT,TOCOPHEROL,SODIUM HYALURONATE', '', '/products/7-son-moi/1/images/image_2.jpg', TRUE),
-    (1, 'P041360-C', NULL, '1.5gr', '333 Hồng Nude', '#E8A0A0', 850000.00, NULL, 25, 'HYDROGENATED POLYDECENE,DIMETHICONE,POLYETHYLENE,SILICA,DIMETHICONE CROSSPOLYMER,EUPHORBIA CERIFERA (CANDELILLA) WAX,VINYL DIMETHICONE/METHICONE SILSESQUIOXANE CROSSPOLYMER,ETHYLHEXYL PALMITATE,BUTYROSPERMUM PARKII (SHEA) BUTTER,PRUNUS AMYGDALUS DULCIS (SWEET ALMOND) OIL,PUNICA GRANATUM FLOWER EXTRACT,TOCOPHEROL,SODIUM HYALURONATE', '', '/products/7-son-moi/1/images/image_3.jpg', TRUE),
-    (21, 'P041372-B', NULL, '', '130 Đỏ Gạch', '#A63A2E', 229000.00, NULL, 80, '', '', '/products/7-son-moi/21/images/image_2.jpg', TRUE),
-    (20, 'P041370-B', NULL, '30ml', '015 Porcelain', '#F5D7C4', 305000.00, NULL, 40, 'Aqua / Nước, Dimethicone, Isododecane, Alcohol Denat., EthylhexylMethoxycinnamate, Trimethylsiloxysilicate, Butylene Glycol, Peg-10 Dimethicone, Titanium Dioxide [Nano] / Titanium Dioxide, TitaniumDioxide, Perlite, Synthetic Fluorphlogopite, Nylon-12, Isopropyl LauroylSarcosinate, Diisopropyl Sebacate, Disteardimonium Hectorite, Hdi/TrimethylolHexyllactone Crosspolymer, Bis-Peg/Ppg-14/14 Dimethicone, Magnesium Sulfate, Aluminum Hydroxide, Phenoxyethanol, Disodium Stearoyl Glutamate, HydrogenDimethicone, Dipentaerythrityl Tetrahydroxystearate/Tetraisostearate, Parfum/ Hương liệu, Silica Silylate, Acrylonitrile/Methyl Methacrylate/VinylideneChloride Copolymer, Tocopherol, Hexyl Cinnamal, Silica, Isobutane, Benzyl Salicylate, Linalool, Alpha-Isomethyl Ionone, Benzyl Alcohol, Bht, Citronellol, [+/- Có thể chứa Ci 77891/ Titanium Dioxide, Ci 77491, Ci 77492, Ci 77499 / Sắt oxit, Ci 77510 /Ferric Ammonium Ferrocyanide, ]', '', '/products/9-trang-diem/20/images/image_2.jpg', TRUE),
-    (9, 'P041379-B', NULL, '25ml', '#B30 Beige', '', 1120000.00, NULL, 30, '', '', '/products/9-trang-diem/9/images/image_2.jpg', TRUE),
-    (9, 'P041379-C', NULL, '25ml', '#B40 Sand', '', 1120000.00, NULL, 25, '', '', '/products/9-trang-diem/9/images/image_3.jpg', TRUE),
-    (13, 'P041350-B', NULL, '', '1W1 Bone', '', 745000.00, NULL, 40, 'Thành phần: Nước, Isononyl Isononanoate, Glycerin, C12-20 Acid Peg-8 Ester, Ascorbyl Glucoside, Dimethicone, Butyrospermum Parkii (Shea) Butter, Butylene Glycol, Cetyl Alcohol, Chiết xuất hạt Moringa Oleifera, Chiết xuất trái cây Callicarpa Japonica, Sodium Hyaluronate, Acetyl Hexapeptide-8, Chiết xuất tảo Laminaria Digitata, Whey Protein, Chiết xuất cây xương rồng Opuntia Tuna, Acetyl Glucosamine, Chiết xuất Đường đen Molasses, Tocopheryl Acetate, Chiết xuất củ Narcissus Tazetta, Chiết xuất trái táo Pyrus Malus, Chiết xuất dưa chuột Cucumis Sativus, Chiết xuất đậu Lens Esculenta, Chiết xuất dưa hấu Citrullus Lanatus, Chiết xuất tảo Laminaria Saccharina, Chiết xuất hạt hướng dương Helianthus Annuus, Chiết xuất cây St. Paul’S Wort Sigesbeckia Orientalis, Caffeine, Chiết xuất lúa mạch Hordeum Vulgare, Sodium Lactate, Chiết xuất Porphyridium Cruentum, Sodium Polyaspartate, Sorbitol, Ethylhexylglycerin, Propylene Glycol Dicaprate Caprylyl Glycol, Cetearyl Glucoside, Sodium Pca, Cetearyl Alcohol, Hydroxyethyl Urea, Sucrose, Tocopherol, Citric Acid, Xanthan Gum, Peg-100 Stearate, Polyacrylate Crosspolymer-6, Pentylene Glycol, Isoceteth-20, Potassium Cetyl Phosphate, Sodium Hydroxide, T-Butyl Alcohol, Ammonium Acryloyldimethyltaurate/Vp Copolymer, Hương liệu, Bht, Disodium Edta, Sodium Citrate, Sodium Benzoate, Potassium Sorbate, Sodium Dehydroacetate, Phenoxyethanol.', '', '/products/9-trang-diem/13/images/image_2.jpg', TRUE),
-    (13, 'P041350-C', NULL, '', '2W0 Warm Vanilla', '', 745000.00, NULL, 35, 'Thành phần: Nước, Isononyl Isononanoate, Glycerin, C12-20 Acid Peg-8 Ester, Ascorbyl Glucoside, Dimethicone, Butyrospermum Parkii (Shea) Butter, Butylene Glycol, Cetyl Alcohol, Chiết xuất hạt Moringa Oleifera, Chiết xuất trái cây Callicarpa Japonica, Sodium Hyaluronate, Acetyl Hexapeptide-8, Chiết xuất tảo Laminaria Digitata, Whey Protein, Chiết xuất cây xương rồng Opuntia Tuna, Acetyl Glucosamine, Chiết xuất Đường đen Molasses, Tocopheryl Acetate, Chiết xuất củ Narcissus Tazetta, Chiết xuất trái táo Pyrus Malus, Chiết xuất dưa chuột Cucumis Sativus, Chiết xuất đậu Lens Esculenta, Chiết xuất dưa hấu Citrullus Lanatus, Chiết xuất tảo Laminaria Saccharina, Chiết xuất hạt hướng dương Helianthus Annuus, Chiết xuất cây St. Paul’S Wort Sigesbeckia Orientalis, Caffeine, Chiết xuất lúa mạch Hordeum Vulgare, Sodium Lactate, Chiết xuất Porphyridium Cruentum, Sodium Polyaspartate, Sorbitol, Ethylhexylglycerin, Propylene Glycol Dicaprate Caprylyl Glycol, Cetearyl Glucoside, Sodium Pca, Cetearyl Alcohol, Hydroxyethyl Urea, Sucrose, Tocopherol, Citric Acid, Xanthan Gum, Peg-100 Stearate, Polyacrylate Crosspolymer-6, Pentylene Glycol, Isoceteth-20, Potassium Cetyl Phosphate, Sodium Hydroxide, T-Butyl Alcohol, Ammonium Acryloyldimethyltaurate/Vp Copolymer, Hương liệu, Bht, Disodium Edta, Sodium Citrate, Sodium Benzoate, Potassium Sorbate, Sodium Dehydroacetate, Phenoxyethanol.', '', '/products/9-trang-diem/13/images/image_3.jpg', TRUE),
-    (17, 'P041373-B', NULL, '200ml', '', '', 149000.00, 119000.00, 90, 'Aqua / Water, Hexylene Glycol, Glycerin, Poloxamer 184, Disodium Cocoamphodiacetate, Disodium Edta, BHT , Polyaminopropyl Biguanide', 'OILY,COMBINATION', '/products/1-tay-trang/17/images/image_2.jpg', TRUE),
-    (26, 'LUM-SRM-039-B', NULL, '300ml', '', '', 449000.00, NULL, 60, 'Tràm trà, Glycerin, Panthenol', 'COMBINATION', '/products/2-sua-rua-mat/26/images/image_1.jpg', TRUE),
-    (27, 'LUM-SRM-047-B', NULL, '280ml', '', '', 329000.00, 289000.00, 70, 'Bí đao, Rau má, Tràm trà', 'NORMAL,SENSITIVE', '/products/2-sua-rua-mat/27/images/image_1.jpg', TRUE);
+ALTER TABLE Orders
+    ADD COLUMN vietqr_claimed_at DATETIME NULL AFTER cancelledAt
+
+UPDATE Notification SET requestID = NULL WHERE requestID IS NOT NULL;
+ALTER TABLE Notification DROP FOREIGN KEY fk_notif_request;
+DROP TABLE IF EXISTS ReturnRequest;
+USE LUMINOUS_DB;
+ALTER TABLE Orders DROP CONSTRAINT chk_orders_status;
+ALTER TABLE Orders ADD CONSTRAINT chk_orders_status
+    CHECK (status IN ('PENDING','CONFIRMED','SHIPPING','DELIVERED','COMPLETED','CANCELLED','RETURNED'));
+
+-- 2. Lam lai phan cot cua 006 (neu 006 chua chay): dang nhap Google/Facebook + tra hang.
 ALTER TABLE `User`
-    ADD COLUMN IF NOT EXISTS googleProviderId VARCHAR(255) NULL UNIQUE AFTER providerId,
-    ADD COLUMN IF NOT EXISTS googleEmail VARCHAR(100) NULL AFTER googleProviderId;
+    ADD COLUMN IF NOT EXISTS provider VARCHAR(20) NOT NULL DEFAULT 'LOCAL' AFTER gender,
+    ADD COLUMN IF NOT EXISTS providerId VARCHAR(255) NULL AFTER provider;
+ALTER TABLE Orders
+    ADD COLUMN IF NOT EXISTS returnedAt DATETIME NULL AFTER completedAt,
+    ADD COLUMN IF NOT EXISTS returnReason VARCHAR(500) NULL AFTER cancelReason;
+-- Hoan tien don huy / tra hang (trang Don mua, modal huy don + modal tra hang).
+-- Chay 1 lan bang tay (giong file 001_update.sql). ddl-auto=validate nen
+-- Hibernate khong tu tao bang.
+CREATE TABLE IF NOT EXISTS `OrderRefund` (
+                                             `refundID` INT NOT NULL AUTO_INCREMENT,
+                                             `orderID` INT NOT NULL UNIQUE,
+                                             `method` VARCHAR(20) NULL,
+                                             `status` VARCHAR(20) NOT NULL DEFAULT 'PENDING',
+                                             `amount` DECIMAL(12,2) NOT NULL,
+                                             `bankName` VARCHAR(100) NULL,
+                                             `accountNumber` VARCHAR(50) NULL,
+                                             `accountHolder` VARCHAR(100) NULL,
+                                             `momoPhone` VARCHAR(20) NULL,
+                                             `requestedAt` DATETIME NOT NULL,
+                                             `processedAt` DATETIME NULL,
+                                             `processedBy` INT NULL,
+                                             `transactionCode` VARCHAR(100) NULL,
+                                             `proofUrl` VARCHAR(255) NULL,
+                                             `note` VARCHAR(500) NULL,
+                                             PRIMARY KEY (`refundID`),
+                                             CONSTRAINT `fk_refund_order` FOREIGN KEY (`orderID`) REFERENCES `Orders` (`orderID`)
+);
 
--- Tai khoan tao bang Google tu truoc: dong bo thong tin lien ket tu cot cu.
-UPDATE `User`
-SET googleProviderId = providerId, googleEmail = email
-WHERE provider = 'GOOGLE' AND providerId IS NOT NULL
-  AND googleProviderId IS NULL;
-Drop table Article
+-- Lich su xu ly hoan tien: moi buoc la 1 dong (gui yeu cau / da chuyen tien),
+-- hien timeline o chi tiet don cho ca khach va admin.
+CREATE TABLE IF NOT EXISTS `RefundHistory` (
+                                               `historyID` INT NOT NULL AUTO_INCREMENT,
+                                               `refundID` INT NOT NULL,
+                                               `orderID` INT NOT NULL,
+                                               `action` VARCHAR(20) NOT NULL,
+                                               `actorName` VARCHAR(100) NULL,
+                                               `note` VARCHAR(500) NULL,
+                                               `proofUrl` VARCHAR(255) NULL,
+                                               `createdAt` DATETIME NOT NULL,
+                                               PRIMARY KEY (`historyID`),
+                                               CONSTRAINT `fk_refund_history_refund` FOREIGN KEY (`refundID`) REFERENCES `OrderRefund` (`refundID`),
+                                               CONSTRAINT `fk_refund_history_order` FOREIGN KEY (`orderID`) REFERENCES `Orders` (`orderID`)
+);
 
-ALTER TABLE `Review`
-    ADD COLUMN IF NOT EXISTS `adminReply` TEXT NULL,
-    ADD COLUMN IF NOT EXISTS `repliedAt` DATETIME NULL;
+CREATE TABLE IF NOT EXISTS ReturnRequest (
+                                             requestID INT AUTO_INCREMENT PRIMARY KEY,
+                                             orderID INT NOT NULL,
+                                             userID INT NOT NULL,
+                                             situation VARCHAR(30) NOT NULL,
+                                             reason VARCHAR(255) NOT NULL,
+                                             note TEXT NULL,
+                                             refundMethod VARCHAR(20) NULL,
+                                             refundBankName VARCHAR(100) NULL,
+                                             refundAccountNumber VARCHAR(50) NULL,
+                                             refundAccountHolder VARCHAR(100) NULL,
+                                             refundMomoPhone VARCHAR(20) NULL,
+                                             status VARCHAR(20) NOT NULL DEFAULT 'PENDING',
+                                             adminNote VARCHAR(500) NULL,
+                                             reviewedBy INT NULL,
+                                             reviewedAt DATETIME NULL,
+                                             createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                                             updatedAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+                                             CONSTRAINT fk_return_request_order FOREIGN KEY (orderID) REFERENCES Orders(orderID),
+                                             CONSTRAINT fk_return_request_user FOREIGN KEY (userID) REFERENCES `User`(userID),
+                                             CONSTRAINT chk_return_request_status CHECK (status IN ('PENDING','APPROVED','REJECTED','CANCELLED'))
+);
+
+CREATE TABLE IF NOT EXISTS ReturnRequestMedia (
+                                                  mediaID INT AUTO_INCREMENT PRIMARY KEY,
+                                                  requestID INT NOT NULL,
+                                                  mediaType VARCHAR(10) NOT NULL,
+                                                  mediaUrl VARCHAR(500) NOT NULL,
+                                                  createdAt DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                                                  CONSTRAINT fk_return_media_request FOREIGN KEY (requestID) REFERENCES ReturnRequest(requestID) ON DELETE CASCADE,
+                                                  CONSTRAINT chk_return_media_type CHECK (mediaType IN ('IMAGE','VIDEO'))
+);
+ALTER TABLE Notification MODIFY userID INT NULL;
+ALTER TABLE Notification ADD COLUMN scope VARCHAR(20) NOT NULL DEFAULT 'USER';

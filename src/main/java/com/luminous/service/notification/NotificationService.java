@@ -11,12 +11,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.List;
 
-/**
- * Thong bao cho khach. Cac su kien don hang / diem goi notify() o dung cho
- * no phat sinh (CheckoutService, AdminOrderService, CustomerReviewService).
- * Khach cu chua co thong bao nao thi lan dau mo trang se tu sinh tu cac don
- * hang da co (khong phai du lieu gia, chi tom tat lai don that).
- */
 @Service
 public class NotificationService {
 
@@ -42,6 +36,53 @@ public class NotificationService {
         notification.setIsRead(false);
         notification.setCreatedAt(LocalDateTime.now());
         return notifications.save(notification);
+    }
+
+    /**
+     * Su kien chung cua shop cho trang quan tri (khach dat don, tra hang, bao
+     * da tra): chi 1 dong chung cho ca shop, khong gan vao tai khoan admin
+     * nao. Link luon tro thang toi chi tiet don tuong ung de admin xu ly.
+     */
+    @Transactional
+    public Notification notifyShopEvent(String type, String title, String message, String link) {
+        Notification notification = new Notification();
+        notification.setUserId(null);
+        notification.setScope("ADMIN");
+        notification.setType(type);
+        notification.setTitle(title);
+        notification.setMessage(message);
+        notification.setLink(link);
+        notification.setIsRead(false);
+        notification.setCreatedAt(LocalDateTime.now());
+        return notifications.save(notification);
+    }
+
+    /** Danh sach su kien chung cua shop (trang Thong bao admin), moi nhat truoc. */
+    @Transactional(readOnly = true)
+    public List<Notification> listShopEvents() {
+        return notifications.findByScopeOrderByCreatedAtDesc("ADMIN");
+    }
+
+    /** So su kien chung cua shop chua doc (huy hieu chuong o topbar admin). */
+    @Transactional(readOnly = true)
+    public long shopUnreadCount() {
+        return notifications.countByScopeAndIsReadFalse("ADMIN");
+    }
+
+    @Transactional
+    public void markAllShopRead() {
+        notifications.markAllReadByScope("ADMIN");
+    }
+
+    /** Bam vao 1 su kien cua shop: danh dau da doc (chi dong scope ADMIN). */
+    @Transactional
+    public void markShopRead(Integer notificationId) {
+        notifications.findById(notificationId).ifPresent(n -> {
+            if ("ADMIN".equals(n.getScope()) && !Boolean.TRUE.equals(n.getIsRead())) {
+                n.setIsRead(true);
+                notifications.save(n);
+            }
+        });
     }
 
     @Transactional(readOnly = true)

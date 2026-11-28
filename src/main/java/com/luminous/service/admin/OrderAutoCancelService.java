@@ -53,6 +53,11 @@ public class OrderAutoCancelService {
                 if (payment == null || payment.getPaymentStatus() == PaymentStatus.PAID) {
                     continue;
                 }
+                // Don khach da bao da thanh toan (cho shop xac nhan tien vao) thi
+                // khong tu huy: shop tu kiem tra va huy tay neu khach bao ao.
+                if (com.luminous.service.shop.CheckoutService.isVietqrClaimed(order)) {
+                    continue;
+                }
                 LocalDateTime deadline = switch (payment.getPaymentMethod()) {
                     case VNPAY -> order.getOrderDate().plusMinutes(VNPAY_TIMEOUT_MINUTES);
                     case MOMO -> order.getOrderDate().plusMinutes(MOMO_TIMEOUT_MINUTES);

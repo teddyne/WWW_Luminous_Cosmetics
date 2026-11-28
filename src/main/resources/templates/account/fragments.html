@@ -49,5 +49,199 @@
   </nav>
 </aside>
 
+<!-- ================= MODAL HUY DON (dung chung trang Don mua + Chi tiet don) ================= -->
+<!-- Mo bang nut .js-cancel-order (data-attribute, xem js/account-orders.js). -->
+<div th:fragment="cancelOrderModal" class="modal fade" id="cancelOrderModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content lum-modal">
+      <div class="modal-header">
+        <h5 class="modal-title">Hủy đơn hàng</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+      </div>
+      <form id="cancelOrderForm" method="post" action="#">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+        <div class="modal-body">
+          <p class="lum-modal-order">Đơn <strong id="cancelOrderCode">—</strong></p>
+          <div id="cancelRefundBox" class="lum-refund-summary d-none">
+            Số tiền sẽ hoàn: <strong id="cancelRefundAmount">0đ</strong>
+            <span class="d-block small text-muted">Điểm đã dùng và lượt voucher (nếu có) sẽ được hoàn lại cùng lúc hủy đơn.</span>
+          </div>
+
+          <div class="fw-bold mb-2">Lý do hủy đơn</div>
+          <div class="lum-radio-list">
+            <label class="lum-radio-card" th:each="r : ${cancelReasons}">
+              <input type="radio" name="reason" th:value="${r}"/>
+              <span th:text="${r}">Lý do</span>
+            </label>
+          </div>
+          <div id="cancelCustomReasonWrap" class="mt-2 d-none">
+            <textarea class="form-control" name="customReason" rows="3" maxlength="500"
+                      placeholder="Nhập lý do của bạn..."></textarea>
+          </div>
+
+          <div id="cancelRefundSection" class="mt-3 d-none">
+            <div class="fw-bold mb-2">Hình thức hoàn tiền</div>
+            <div class="lum-radio-list">
+              <label class="lum-radio-card" th:each="m : ${refundMethods}"
+                     th:classappend="${m.value() == 'VNPAY'} ? ' js-refund-vnpay'">
+                <input type="radio" name="refundMethod" th:value="${m.value()}"/>
+                <span th:text="${m.label()}">Hoàn tiền</span>
+              </label>
+            </div>
+            <div id="cancelPointsHint" class="lum-refund-summary mt-2 d-none">
+              Tiền hoàn sẽ được cộng ngay vào ví điểm của bạn:
+              <strong id="cancelPointsValue">0 điểm</strong>
+            </div>
+            <div id="cancelBankFields" class="mt-2 d-none">
+              <input type="text" class="form-control mb-2" name="refundBankName" placeholder="Tên ngân hàng (VD: Vietcombank)"/>
+              <input type="text" class="form-control mb-2" name="refundAccountNumber" placeholder="Số tài khoản" inputmode="numeric"/>
+              <input type="text" class="form-control" name="refundAccountHolder" placeholder="Tên chủ tài khoản"/>
+            </div>
+            <div id="cancelMomoFields" class="mt-2 d-none">
+              <input type="tel" class="form-control" name="refundMomoPhone" placeholder="Số điện thoại MoMo (10 số, bắt đầu bằng 0)" inputmode="numeric"/>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+          <button type="submit" class="btn btn-danger">Xác nhận hủy đơn</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ================= MODAL TRA HANG (dung chung trang Don mua + Chi tiet don) ================= -->
+<div th:fragment="returnOrderModal" class="modal fade" id="returnOrderModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content lum-modal">
+      <div class="modal-header">
+        <h5 class="modal-title">Yêu cầu Trả Hàng / Hoàn Tiền</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+      </div>
+      <form id="returnOrderForm" method="post" action="#" enctype="multipart/form-data">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+        <div class="modal-body">
+          <p class="lum-modal-order">Đơn <strong id="returnOrderCode">—</strong></p>
+
+          <!-- Buoc 1: chon tinh huong (theo mau Shopee). -->
+          <div id="returnStep1">
+            <div class="fw-bold mb-2">Tình huống bạn đang gặp?</div>
+            <div class="lum-radio-list">
+              <label class="lum-radio-card lum-situation-card">
+                <input type="radio" name="situation" value="RECEIVED_DAMAGED"/>
+                <span>
+                  <strong class="d-block">Đã nhận hàng nhưng hàng có vấn đề (bể vỡ, sai mẫu, hàng lỗi, khác mô tả...) — Miễn phí ship hoàn về</strong>
+                  <small class="text-muted">Lưu ý: Trường hợp yêu cầu Trả Hàng Hoàn Tiền của bạn được chấp nhận, Voucher có thể sẽ không được hoàn lại.</small>
+                </span>
+              </label>
+              <label class="lum-radio-card lum-situation-card">
+                <input type="radio" name="situation" value="NOT_RECEIVED"/>
+                <span>
+                  <strong class="d-block">Chưa nhận hàng hoặc nhận thiếu hàng</strong>
+                  <small class="text-muted">Lưu ý: Trong trường hợp yêu cầu Trả Hàng Hoàn Tiền của bạn được chấp nhận, điểm đã dùng vẫn được hoàn lại, Voucher đã dùng sẽ không được hoàn lại.</small>
+                </span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Buoc 2: ly do + hinh thuc hoan tien + ghi chu. -->
+          <div id="returnStep2" class="d-none">
+            <button type="button" id="returnBackStep1" class="btn btn-link p-0 mb-2 text-decoration-none">‹ Quay lại chọn tình huống</button>
+            <div class="fw-bold mb-2">Lý do trả hàng</div>
+            <div id="returnReasonsDamaged" class="lum-radio-list d-none">
+              <label class="lum-radio-card" th:each="r : ${returnReasonsDamaged}">
+                <input type="radio" name="reason" th:value="${r}"/>
+                <span th:text="${r}">Lý do</span>
+              </label>
+            </div>
+            <div id="returnReasonsNotReceived" class="lum-radio-list d-none">
+              <label class="lum-radio-card" th:each="r : ${returnReasonsNotReceived}">
+                <input type="radio" name="reason" th:value="${r}"/>
+                <span th:text="${r}">Lý do</span>
+              </label>
+            </div>
+            <div id="returnCustomReasonWrap" class="mt-2 d-none">
+              <textarea class="form-control" name="customReason" rows="3" maxlength="500"
+                        placeholder="Nhập lý do của bạn..."></textarea>
+            </div>
+
+            <div id="returnRefundSection" class="mt-3 d-none">
+              <div class="fw-bold mb-2">Hình thức hoàn tiền
+                <span class="fw-normal text-muted small">— Số tiền hoàn: <strong id="returnRefundAmount">0đ</strong></span>
+              </div>
+              <div class="lum-radio-list">
+                <label class="lum-radio-card" th:each="m : ${refundMethods}"
+                       th:classappend="${m.value() == 'VNPAY'} ? ' js-refund-vnpay'">
+                  <input type="radio" name="refundMethod" th:value="${m.value()}"/>
+                  <span th:text="${m.label()}">Hoàn tiền</span>
+                </label>
+              </div>
+              <div id="returnPointsHint" class="lum-refund-summary mt-2 d-none">
+                Tiền hoàn sẽ được cộng ngay vào ví điểm của bạn:
+                <strong id="returnPointsValue">0 điểm</strong>
+              </div>
+              <div id="returnBankFields" class="mt-2 d-none">
+                <input type="text" class="form-control mb-2" name="refundBankName" placeholder="Tên ngân hàng (VD: Vietcombank)"/>
+                <input type="text" class="form-control mb-2" name="refundAccountNumber" placeholder="Số tài khoản" inputmode="numeric"/>
+                <input type="text" class="form-control" name="refundAccountHolder" placeholder="Tên chủ tài khoản"/>
+              </div>
+              <div id="returnMomoFields" class="mt-2 d-none">
+                <input type="tel" class="form-control" name="refundMomoPhone" placeholder="Số điện thoại MoMo (10 số, bắt đầu bằng 0)" inputmode="numeric"/>
+              </div>
+            </div>
+
+            <div class="mt-3">
+              <label class="form-label fw-bold" for="returnNote">Ghi chú thêm</label>
+              <textarea class="form-control" id="returnNote" name="note" rows="3"
+                        placeholder="Mô tả tình trạng sản phẩm, địa chỉ shop nhận lại hàng..."></textarea>
+            </div>
+
+            <div class="mt-3">
+              <label class="form-label fw-bold" for="returnEvidence">Bằng chứng</label>
+              <input type="file" class="form-control" id="returnEvidence" name="evidence" multiple accept="image/*,video/*"/>
+              <div class="form-text">Ảnh hoặc video quay lại tình trạng hàng (tối đa 5 ảnh + 1 video, mỗi file ≤ 5MB). Bắt buộc khi hàng lỗi / sai / thiếu; trường hợp "Chưa nhận được hàng" có thể gửi không cần bằng chứng.</div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+          <button type="button" id="returnToStep2" class="btn btn-lum" disabled>Tiếp tục</button>
+          <button type="submit" id="returnSubmitBtn" class="btn btn-lum d-none">Gửi yêu cầu trả hàng</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ================= MODAL DOI PHUONG THUC THANH TOAN (chi tiet don) ================= -->
+<div th:fragment="changePaymentMethodModal" class="modal fade" id="changePaymentMethodModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content lum-modal">
+      <div class="modal-header">
+        <h5 class="modal-title">Đổi phương thức thanh toán</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+      </div>
+      <form id="changePaymentMethodForm" method="post" action="#">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+        <div class="modal-body">
+          <p class="lum-modal-order">Đơn <strong id="changePaymentOrderCode">—</strong></p>
+          <p class="small text-muted">Chỉ đổi được khi đơn chưa thanh toán. Đổi xong, báo "đã thanh toán" trước đó (nếu có) sẽ bị xóa vì nó thuộc phương thức cũ.</p>
+          <div class="lum-radio-list">
+            <label class="lum-radio-card" th:each="m : ${paymentMethods}">
+              <input type="radio" name="method" th:value="${m.name()}"/>
+              <span th:text="${m.label()}">Phương thức</span>
+            </label>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Đóng</button>
+          <button type="submit" class="btn btn-lum">Đổi phương thức</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
 </body>
 </html>

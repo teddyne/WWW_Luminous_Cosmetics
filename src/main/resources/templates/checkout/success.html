@@ -28,7 +28,7 @@
       <div><span>Người nhận</span><span th:text="${order.recipientName} + ' • ' + ${order.recipientPhone}"></span></div>
       <div><span>Địa chỉ giao</span><span th:text="${order.shippingAddress}"></span></div>
       <div th:if="${order.note != null}"><span>Ghi chú</span><span th:text="${order.note}"></span></div>
-      <div><span>Trạng thái đơn</span><span th:text="${order.status.label()}"></span></div>
+      <div><span>Trạng thái đơn</span><span th:text="${statusLabel}"></span></div>
       <div th:if="${payment != null}"><span>Thanh toán</span><span th:text="${payment.paymentMethod.label()} + ' • ' + ${payment.paymentStatus.label()}"></span></div>
       <div th:if="${payment != null && payment.transactionCode != null}"><span>Mã giao dịch</span><span th:text="${payment.transactionCode}"></span></div>
     </div>

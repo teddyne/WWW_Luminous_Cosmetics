@@ -83,7 +83,9 @@
 .gallery-nav-next { right: 10px; }
 
 /* ---------- Danh gia san pham ---------- */
-.product-reviews { margin-top: 36px; background: #fff; border: 1px solid #e5e9e5; border-radius: 12px; padding: 24px 26px; }
+.product-reviews { margin-top: 36px; background: #fff; border: 1px solid #e5e9e5; border-radius: 12px; padding: 24px 26px; transition: opacity .15s ease; }
+/* Dang tai danh gia theo bo loc moi: mo nhe de biet la dang doi, trang khong cuon. */
+.product-reviews.reviews-loading { opacity: .55; }
 .product-reviews > h2 { font-size: 18px; font-weight: 800; letter-spacing: .5px; margin-bottom: 16px; }
 .review-summary { background: #fff; border: 1px solid #eee; border-radius: 12px; padding: 22px 26px; display: flex; gap: 32px; align-items: flex-start; flex-wrap: wrap; }
 .review-score-number { font-size: 40px; font-weight: 800; color: var(--lum-red); line-height: 1; white-space: nowrap; }

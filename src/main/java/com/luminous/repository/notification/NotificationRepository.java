@@ -15,7 +15,16 @@ public interface NotificationRepository extends JpaRepository<Notification, Inte
 
     long countByUserIdAndIsReadFalse(Integer userId);
 
+    /** Su kien chung cua shop (scope ADMIN), moi nhat truoc. */
+    List<Notification> findByScopeOrderByCreatedAtDesc(String scope);
+
+    long countByScopeAndIsReadFalse(String scope);
+
     @Modifying
     @Query("UPDATE Notification n SET n.isRead = true WHERE n.userId = :userId AND n.isRead = false")
     int markAllRead(@Param("userId") Integer userId);
+
+    @Modifying
+    @Query("UPDATE Notification n SET n.isRead = true WHERE n.scope = :scope AND n.isRead = false")
+    int markAllReadByScope(@Param("scope") String scope);
 }

@@ -73,8 +73,10 @@
   </button>
   <h1 class="admin-page-title" th:text="${title}">Tổng quan</h1>
   <div class="admin-topbar-right">
-    <a th:href="@{/admin/orders(status='PENDING')}" class="admin-icon-btn" title="Đơn chờ xác nhận" aria-label="Đơn chờ xác nhận">
+    <a th:href="@{/admin/notifications}" class="admin-icon-btn admin-bell" title="Thông báo" aria-label="Thông báo">
       <i class="bi bi-bell"></i>
+      <span class="admin-bell-count" th:if="${adminUnreadCount != null and adminUnreadCount > 0}"
+            th:text="${adminUnreadCount > 99 ? '99+' : adminUnreadCount}">1</span>
     </a>
     <div class="dropdown" th:if="${currentUser != null}">
       <button class="admin-user-chip dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<head th:replace="~{admin/fragments :: head('Trả hàng')}"></head>
+<body>
+<div class="admin-shell">
+  <div th:replace="~{admin/fragments :: sidebar('returns')}"></div>
+  <div class="admin-overlay" onclick="toggleSidebar(false)"></div>
+  <main class="admin-main">
+    <div th:replace="~{admin/fragments :: topbar('Yêu cầu trả hàng')}"></div>
+    <div th:replace="~{admin/fragments :: toast}"></div>
+
+    <form th:action="@{/admin/returns}" method="get" class="admin-toolbar">
+      <select name="status" class="form-select" style="width: 220px;" onchange="this.form.submit()">
+        <option value="">Tất cả trạng thái</option>
+        <option value="PENDING" th:selected="${status == 'PENDING'}">Chờ duyệt</option>
+        <option value="APPROVED" th:selected="${status == 'APPROVED'}">Đã duyệt</option>
+        <option value="REJECTED" th:selected="${status == 'REJECTED'}">Đã từ chối</option>
+        <option value="CANCELLED" th:selected="${status == 'CANCELLED'}">Đã hủy</option>
+      </select>
+      <span class="text-muted small" th:if="${pendingCount > 0}"
+            th:text="'Đang chờ duyệt: ' + ${pendingCount} + ' yêu cầu'">Đang chờ duyệt</span>
+    </form>
+
+    <div class="table-responsive">
+      <table class="table admin-table">
+        <thead>
+          <tr><th>Mã đơn</th><th>Khách hàng</th><th>Tình huống</th><th>Lý do</th><th class="text-end">Số tiền hoàn</th><th>Hình thức hoàn</th><th>Trạng thái</th><th>Thời gian</th><th class="text-end" style="width: 1%; white-space: nowrap;">Hành động</th></tr>
+        </thead>
+        <tbody>
+          <tr th:each="req : ${requests}">
+            <td class="admin-name" th:text="${req.order.orderCode}">DH001</td>
+            <td>
+              <div class="admin-name" th:text="${req.user.fullName}">Khách hàng</div>
+              <div class="admin-sub" th:text="${req.user.email}">email</div>
+            </td>
+            <td th:text="${req.situation == 'RECEIVED_DAMAGED' ? 'Đã nhận hàng nhưng hàng có vấn đề' : 'Chưa nhận / nhận thiếu hàng'}">Tình huống</td>
+            <td th:text="${req.reason}">Lý do</td>
+            <td class="text-end fw-semibold" th:text="${#numbers.formatDecimal(req.order.totalAmount, 0, 'POINT', 0, 'COMMA')} + 'đ'">0đ</td>
+            <td th:text="${req.refundMethod != null ? req.refundMethod.label() : '—'}">—</td>
+            <td>
+              <span class="badge-status" th:classappend="' st-' + ${req.status}" th:text="${req.status.label()}">Chờ duyệt</span>
+            </td>
+            <td th:text="${#temporals.format(req.createdAt, 'dd/MM/yyyy HH:mm')}">01/01/2026</td>
+            <td>
+              <div class="admin-row-actions">
+                <a th:href="@{|/admin/orders/${req.order.id}|}" class="admin-action-btn" title="Xem đơn và duyệt"><i class="bi bi-eye"></i></a>
+              </div>
+            </td>
+          </tr>
+          <tr th:if="${requests.totalElements == 0}">
+            <td colspan="9"><div class="empty-state"><i class="bi bi-arrow-counterclockwise"></i>Không có yêu cầu trả hàng nào</div></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div th:replace="~{admin/fragments :: pager(${requests}, ${baseUrl}, ${pageQuery})}"></div>
+  </main>
+</div>
+<div th:replace="~{admin/fragments :: scripts}"></div>
+</body>
+</html>

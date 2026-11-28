@@ -329,6 +329,65 @@
     const text = paragraph.querySelector('span');
     if (text) text.textContent = value || '';
   }
+
+  // Loc danh gia theo sao: chi doi noi dung muc danh gia, trang dung yen.
+  // Truoc day nut loc la link thuong (/products/{id}?rating=N#reviews) nen
+  // moi lan bam la tai lai toan trang roi nhay ve neo #reviews, trang truot
+  // len xuong rat kho chiu. Gio chan click, tai ngam bang fetch roi thay
+  // rieng noi dung #reviews; dia chi doi theo (nut Back van hoat dong).
+  const reviewsSection = document.querySelector('#reviews');
+  let reviewsAbort = null;
+  function reviewsUrlOf(href) {
+    const url = new URL(href, window.location.href);
+    url.hash = '';
+    return url.toString();
+  }
+  function swapReviews(url, pushUrl, reloadOnError) {
+    if (!reviewsSection) return;
+    if (reviewsAbort) reviewsAbort.abort();
+    const controller = new AbortController();
+    reviewsAbort = controller;
+    reviewsSection.classList.add('reviews-loading');
+    fetch(url, { signal: controller.signal })
+      .then(response => {
+        if (!response.ok) throw new Error('Tai danh gia that bai');
+        return response.text();
+      })
+      .then(html => {
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        const next = doc.querySelector('#reviews');
+        if (!next) throw new Error('Khong thay muc danh gia');
+        reviewsSection.innerHTML = next.innerHTML;
+        if (pushUrl) history.pushState(null, '', pushUrl);
+      })
+      .catch(error => {
+        if (error && error.name === 'AbortError') return;
+        // Tai ngam hong: ve cach cu (tai lai trang) de loc van chay.
+        if (reloadOnError) window.location.reload();
+        else window.location.href = url + '#reviews';
+      })
+      .finally(() => {
+        // Chi bo trang thai dang tai khi request nay van la request moi nhat
+        // (request cu bi huy khong duoc xoa hieu ung cua request moi).
+        if (reviewsAbort === controller) {
+          reviewsAbort = null;
+          reviewsSection.classList.remove('reviews-loading');
+        }
+      });
+  }
+  reviewsSection?.addEventListener('click', event => {
+    const target = event.target instanceof Element ? event.target : null;
+    const link = target?.closest('a.review-filter, .shop-pagination a.page-link');
+    if (!link || !link.href) return;
+    event.preventDefault();
+    const url = reviewsUrlOf(link.href);
+    if (url === reviewsUrlOf(window.location.href)) return;
+    swapReviews(url, link.href, false);
+  });
+  // Nut Back / Forward cua trinh duyet: tai lai muc danh gia theo dia chi.
+  window.addEventListener('popstate', () => {
+    if (reviewsSection) swapReviews(reviewsUrlOf(window.location.href), null, true);
+  });
 </script>
 </body>
 </html>

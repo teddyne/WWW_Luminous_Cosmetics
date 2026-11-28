@@ -252,6 +252,12 @@ public class CheckoutService {
         if (!isVietqrClaimed(order)) {
             order.setVietqrClaimedAt(LocalDateTime.now());
             orders.save(order);
+            // Bao admin kiem tra tien vao tai khoan roi xac nhan (trang Thong bao admin).
+            notifications.notifyShopEvent("ORDER",
+                    "Khách đã báo chuyển khoản — " + orderCode,
+                    "Đơn " + orderCode + " (" + com.luminous.dto.Vnd.format(payment.getAmount())
+                            + "): khách đã bấm \"Tôi đã chuyển khoản\". Kiểm tra tiền vào tài khoản rồi xác nhận.",
+                    "/admin/orders/" + order.getId());
         }
         if (bankRef != null && !bankRef.isBlank()) {
             payment.setTransactionCode(bankRef.trim());
@@ -508,6 +514,14 @@ public class CheckoutService {
                 "Đặt hàng thành công — " + order.getOrderCode(),
                 "Shop sẽ xác nhận đơn hàng của bạn trong thời gian sớm nhất.",
                 "/account/orders");
+
+        // Bao admin: don moi cho duyet (hop thu shop, bam vao mo thang chi tiet don).
+        notifications.notifyShopEvent("ORDER",
+                "Đơn hàng đã được đặt — " + order.getOrderCode(),
+                user.getFullName() + " vừa đặt đơn " + order.getOrderCode() + " ("
+                        + com.luminous.dto.Vnd.format(order.getTotalAmount())
+                        + "). Mở chi tiết đơn để xác nhận.",
+                "/admin/orders/" + order.getId());
 
         // Ton kho vua doi -> xoa cache danh sach san pham (best-effort).
         productCache.evictAll();

@@ -37,9 +37,10 @@
             </div>
             <span>
               <span class="order-status-badge" th:classappend="' st-' + ${card.order.status}"
-                    th:text="${card.order.status.label()}">Trạng thái</span>
+                    th:text="${card.statusLabel}">Trạng thái</span>
               <span class="pay-badge paid" th:if="${card.payment != null and card.payment.paymentStatus.name() == 'PAID'}">Đã thanh toán</span>
               <span class="pay-badge claimed" th:if="${card.payment != null and card.payment.paymentStatus.name() != 'PAID' and card.claimed}">Đã báo chuyển khoản</span>
+              <span class="pay-badge pending-return" th:if="${card.returnPending()}">Chờ duyệt trả hàng</span>
             </span>
           </div>
 
@@ -71,27 +72,38 @@
                    th:text="'Lý do hủy: ' + ${card.order.cancelReason}">Lý do hủy</div>
               <div class="order-note" th:if="${card.order.status.name() == 'RETURNED' and card.order.returnReason != null}"
                    th:text="'Lý do trả hàng: ' + ${card.order.returnReason}">Lý do trả hàng</div>
+              <div class="order-note refund-line" th:if="${card.refund != null}">
+                <span th:text="'Hoàn tiền: ' + ${#numbers.formatDecimal(card.refund.amount, 1, 'POINT', 0, 'COMMA')} + 'đ'">Hoàn tiền: 0đ</span>
+                <span th:text="' · ' + ${card.refund.method != null ? card.refund.method.label() : 'Chờ chọn hình thức'}"> · Ví điểm</span>
+                <span class="refund-status" th:classappend="${card.refund.status.name() == 'COMPLETED'} ? ' done' : ' pending'"
+                      th:text="' · ' + ${card.refund.status.label()}"> · Chờ xử lý</span>
+              </div>
             </div>
             <div class="order-actions">
               <a th:href="@{/account/orders/{id}(id=${card.order.id})}"
                  class="order-detail-link text-decoration-none">Xem chi tiết ›</a>
-              <!-- Cho thanh toan / Da xac nhan: duoc huy don -->
-              <form th:if="${card.order.status.name() == 'PENDING' or card.order.status.name() == 'CONFIRMED'}"
-                    th:action="@{/account/orders/{id}/cancel(id=${card.order.id})}" method="post"
-                    class="order-reason m-0"
-                    onsubmit="return confirm('Bạn chắc chắn muốn hủy đơn này?')">
-                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
-                <input type="text" name="reason" required placeholder="Lý do hủy đơn" aria-label="Lý do hủy đơn"/>
-                <button class="btn-order danger" type="submit">Hủy đơn</button>
-              </form>
+              <!-- Cho thanh toan / Da xac nhan: duoc huy don (mo modal chon ly do + hinh thuc hoan tien) -->
+              <button th:if="${card.order.status.name() == 'PENDING' or card.order.status.name() == 'CONFIRMED'}"
+                      type="button" class="btn-order danger js-cancel-order"
+                      th:data-order-id="${card.order.id}"
+                      th:data-order-code="${card.order.orderCode}"
+                      th:data-refundable="${card.refundable()}"
+                      th:data-pay-method="${card.payment != null ? card.payment.paymentMethod.name() : ''}"
+                      th:data-refund-amount-text="${card.payment != null ? #numbers.formatDecimal(card.payment.amount, 1, 'POINT', 0, 'COMMA') + 'đ' : ''}"
+                      th:data-refund-points-text="${card.payment != null ? #numbers.formatDecimal(card.payment.amount, 1, 'POINT', 0, 'COMMA') + ' điểm' : ''}">Hủy đơn</button>
               <!-- Da giao / Hoan thanh (trong 3 ngay): danh gia, tra hang -->
               <a th:if="${card.canReview()}"
                  th:href="@{/account/orders/{id}/review(id=${card.order.id})}"
                  class="btn-order primary text-decoration-none">Đánh Giá</a>
               <span class="order-note" th:if="${card.allReviewed() and (card.order.status.name() == 'DELIVERED' or card.order.status.name() == 'COMPLETED')}">Đã đánh giá</span>
-              <a th:if="${card.canReturn()}"
-                 th:href="@{/account/orders/{id}/return(id=${card.order.id})}"
-                 class="btn-order text-decoration-none">Yêu Cầu Trả Hàng/Hoàn Tiền</a>
+              <button th:if="${card.canReturn() and !card.returnPending()}"
+                      type="button" class="btn-order js-return-order"
+                      th:data-order-id="${card.order.id}"
+                      th:data-order-code="${card.order.orderCode}"
+                      th:data-refundable="${card.refundable()}"
+                      th:data-pay-method="${card.payment != null ? card.payment.paymentMethod.name() : ''}"
+                      th:data-refund-amount-text="${card.payment != null ? #numbers.formatDecimal(card.payment.amount, 1, 'POINT', 0, 'COMMA') + 'đ' : ''}"
+                      th:data-refund-points-text="${card.payment != null ? #numbers.formatDecimal(card.payment.amount, 1, 'POINT', 0, 'COMMA') + ' điểm' : ''}">Yêu Cầu Trả Hàng/Hoàn Tiền</button>
               <!-- Da giao (trong 3 ngay): xac nhan da nhan -->
               <form th:if="${card.canConfirmReceived()}"
                     th:action="@{/account/orders/{id}/confirm-received(id=${card.order.id})}" method="post" class="m-0">
@@ -115,5 +127,8 @@
 </main>
 
 <div th:replace="~{layout/footer :: footer}"></div>
+<div th:replace="~{account/fragments :: cancelOrderModal}"></div>
+<div th:replace="~{account/fragments :: returnOrderModal}"></div>
+<script th:src="@{/js/account-orders.js}"></script>
 </body>
 </html>

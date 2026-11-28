@@ -101,6 +101,24 @@ public class FileStorageService {
         }
     }
 
+    /** Luu 1 video (mp4/webm/mov), giong store() nhung chi nhan duoi video. */
+    public String storeVideo(MultipartFile file, String folder, String baseName) {
+        if (file == null || file.isEmpty()) {
+            return null;
+        }
+        String extension = checkedExtension(file, true);
+        String fileName = slug(baseName) + "-" + System.currentTimeMillis() + "." + extension;
+        try {
+            Path dir = Paths.get(uploadDir, folder);
+            Files.createDirectories(dir);
+            Path target = dir.resolve(fileName);
+            file.transferTo(target);
+            return "/uploads/" + folder + "/" + fileName;
+        } catch (IOException e) {
+            throw new IllegalStateException("Không lưu được video", e);
+        }
+    }
+
     public Path categoryFolder(String categoryName) {
         return Paths.get(productImageDir, categoryFolderName(categoryName));
     }
