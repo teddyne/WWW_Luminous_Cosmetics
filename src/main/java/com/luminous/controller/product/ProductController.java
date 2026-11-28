@@ -106,11 +106,17 @@ public class ProductController {
         model.addAttribute("attributes", productService.productAttributes(id));
         model.addAttribute("relatedProducts", productService.relatedCards(
                 card.getProduct().getCategory().getId(), id, 4));
-        // Danh gia: 6 bai/trang, loc theo sao, phan trang giu nguyen bo loc.
+        // Danh gia: 5 bai/trang, loc theo sao, phan trang giu nguyen bo loc.
         model.addAttribute("reviewSummary", productService.reviewSummary(id));
-        model.addAttribute("reviews", productService.reviewPage(id, rating, reviewPage - 1, 6));
+        var reviewResult = productService.reviewPage(id, rating, reviewPage - 1, 5);
+        model.addAttribute("reviews", reviewResult);
         model.addAttribute("selectedRating", rating);
         model.addAttribute("currentReviewPage", reviewPage);
+
+        int reviewWindowStart = Math.max(1, Math.min(reviewPage - 2, reviewResult.getTotalPages() - 4));
+        int reviewWindowEnd = Math.min(reviewResult.getTotalPages(), reviewWindowStart + 4);
+        model.addAttribute("reviewPageWindowStart", reviewWindowStart);
+        model.addAttribute("reviewPageWindowEnd", reviewWindowEnd);
         return "product/detail";
     }
 

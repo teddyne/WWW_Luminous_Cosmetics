@@ -52,6 +52,8 @@
 
     <div class="success-actions">
       <a th:if="${canRetryVnpay}" th:href="@{/payment/vnpay/retry(orderCode=${order.orderCode})}" class="btn-place">Thanh toán lại bằng VNPay</a>
+      <a th:if="${canRetryMomo}" th:href="@{/payment/momo/retry(orderCode=${order.orderCode})}" class="btn-place">Thanh toán lại bằng MoMo</a>
+      <a th:if="${canPayVietqr}" th:href="@{/payment/vietqr(orderCode=${order.orderCode})}" class="btn-place">Quét mã VietQR để thanh toán</a>
       <a th:href="@{/products}" class="btn-place">Tiếp tục mua hàng</a>
       <a th:href="@{/}" class="btn-checkout-secondary">Về trang chủ</a>
     </div>

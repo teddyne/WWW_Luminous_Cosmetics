@@ -102,6 +102,10 @@ public class Orders {
     @Column(name = "cancelledAt")
     private LocalDateTime cancelledAt;
 
+    // Gio khach bam "Tôi đã chuyển khoản" (VietQR).
+    @Column(name = "vietqr_claimed_at")
+    private LocalDateTime vietqrClaimedAt;
+
     @Column(name = "returnedAt")
     private LocalDateTime returnedAt;
 

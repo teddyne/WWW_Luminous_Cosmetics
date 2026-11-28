@@ -23,6 +23,9 @@ public interface OrderRepository extends JpaRepository<Orders, Integer>, JpaSpec
     /** Don DELIVERED da qua han 3 ngay: job tu dong hoan thanh chay moi gio. */
     List<Orders> findByStatusAndDeliveredAtLessThanEqual(OrderStatus status, LocalDateTime cutoff);
 
+    /** Don PENDING dat truoc moc thoi gian: job tu dong huy don qua han thanh toan chay moi 5 phut. */
+    List<Orders> findByStatusAndOrderDateLessThanEqual(OrderStatus status, LocalDateTime cutoff);
+
     /** Chi lay don cua chinh khach nay (khong cho xem / sua don cua nguoi khac). */
     Optional<Orders> findByIdAndUserId(Integer id, Integer userId);
 

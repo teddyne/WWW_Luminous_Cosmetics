@@ -162,6 +162,9 @@ public class CheckoutService {
         if (order == null) {
             return VnpayConfirm.NOT_FOUND;
         }
+        if (order.getStatus() == OrderStatus.CANCELLED) {
+            return VnpayConfirm.NOT_FOUND;
+        }
         Payment payment = payments.findTopByOrderIdOrderByIdDesc(order.getId()).orElse(null);
         if (payment == null) {
             return VnpayConfirm.NOT_FOUND;
@@ -177,6 +180,84 @@ public class CheckoutService {
         payment.setTransactionCode(transactionNo);
         payments.save(payment);
         return VnpayConfirm.SUCCESS;
+    }
+
+     //Xac nhan 1 don da tra qua MoMo
+    public VnpayConfirm confirmMomoPayment(String orderCode, BigDecimal amount, String transId) {
+        return confirmVnpayPayment(orderCode, amount, transId);
+    }
+
+    // Ket qua xac nhan admin da nhan tien chuyen khoan (VietQR).
+    public enum BankTransferConfirm {
+        SUCCESS, ALREADY_CONFIRMED, NOT_FOUND
+    }
+
+
+     //Admin xac nhan da nhan tien chuyen khoan
+    public BankTransferConfirm confirmBankTransferPayment(Integer orderId) {
+        if (orderId == null) {
+            return BankTransferConfirm.NOT_FOUND;
+        }
+        Orders order = orders.findById(orderId).orElse(null);
+        if (order == null || order.getStatus() == OrderStatus.CANCELLED) {
+            return BankTransferConfirm.NOT_FOUND;
+        }
+        Payment payment = payments.findTopByOrderIdOrderByIdDesc(orderId).orElse(null);
+        if (payment == null || payment.getPaymentMethod() != PaymentMethod.BANK_TRANSFER) {
+            return BankTransferConfirm.NOT_FOUND;
+        }
+        if (payment.getPaymentStatus() == PaymentStatus.PAID) {
+            return BankTransferConfirm.ALREADY_CONFIRMED;
+        }
+        payment.setPaymentStatus(PaymentStatus.PAID);
+        payment.setPaidAt(LocalDateTime.now());
+        if (payment.getTransactionCode() == null || payment.getTransactionCode().isBlank()) {
+            payment.setTransactionCode("VIETQR_MANUAL");
+        }
+        payments.save(payment);
+        return BankTransferConfirm.SUCCESS;
+    }
+
+    // Don da duoc khach bao chuyen khoan hay chua: xem cot vietqr_claimed_at.
+    public static boolean isVietqrClaimed(Orders order) {
+        return order != null && order.getVietqrClaimedAt() != null;
+    }
+
+    //Moc thoi gian khach bao chuyen khoan (dd/MM/yyyy HH:mm) */
+    public static String vietqrClaimedAt(Orders order) {
+        if (order == null || order.getVietqrClaimedAt() == null) {
+            return null;
+        }
+        return order.getVietqrClaimedAt().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm"));
+    }
+
+    /**
+     * Khach bam "Tôi đã chuyển khoản": ghi dau vao ghi chu don (admin thay
+     * duoc o trang chi tiet) + luu ma giao dich ngan hang neu khach nhap.
+     * Khong doi trang thai thanh toan: chi admin xac nhan moi chuyen PAID.
+     */
+    public boolean markVietqrClaimed(String orderCode, Integer userId, String bankRef) {
+        if (orderCode == null || orderCode.isBlank() || userId == null) {
+            return false;
+        }
+        Orders order = orders.findByOrderCode(orderCode).orElse(null);
+        if (order == null || order.getUser() == null || !order.getUser().getId().equals(userId)) {
+            return false;
+        }
+        Payment payment = payments.findTopByOrderIdOrderByIdDesc(order.getId()).orElse(null);
+        if (payment == null || payment.getPaymentMethod() != PaymentMethod.BANK_TRANSFER
+                || payment.getPaymentStatus() == PaymentStatus.PAID) {
+            return false;
+        }
+        if (!isVietqrClaimed(order)) {
+            order.setVietqrClaimedAt(LocalDateTime.now());
+            orders.save(order);
+        }
+        if (bankRef != null && !bankRef.isBlank()) {
+            payment.setTransactionCode(bankRef.trim());
+            payments.save(payment);
+        }
+        return true;
     }
 
     /**

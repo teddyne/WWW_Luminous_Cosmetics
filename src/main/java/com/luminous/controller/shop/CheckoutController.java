@@ -12,6 +12,7 @@ import com.luminous.repository.address.AddressRepository;
 import com.luminous.security.CustomUserDetails;
 import com.luminous.service.admin.ShopSettingsService;
 import com.luminous.service.ai.AiOrderDraftService;
+import com.luminous.service.payment.MomoService;
 import com.luminous.service.payment.VnpayService;
 import com.luminous.service.shop.CartService;
 import com.luminous.service.shop.CheckoutService;
@@ -31,8 +32,13 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 @Controller
 public class CheckoutController {
+
+    private static final Logger log = LoggerFactory.getLogger(CheckoutController.class);
 
     /** Cac khung gio giao khach duoc chon (luu vao dau Orders.note). */
     private static final List<String> DELIVERY_SLOTS = List.of(
@@ -46,6 +52,7 @@ public class CheckoutController {
     private final AddressRepository addresses;
     private final ShopSettingsService settings;
     private final VnpayService vnpayService;
+    private final MomoService momoService;
     private final AiOrderDraftService draftService;
 
     public CheckoutController(CheckoutService checkoutService,
@@ -53,12 +60,14 @@ public class CheckoutController {
                               AddressRepository addresses,
                               ShopSettingsService settings,
                               VnpayService vnpayService,
+                              MomoService momoService,
                               AiOrderDraftService draftService) {
         this.checkoutService = checkoutService;
         this.cartService = cartService;
         this.addresses = addresses;
         this.settings = settings;
         this.vnpayService = vnpayService;
+        this.momoService = momoService;
         this.draftService = draftService;
     }
 
@@ -152,9 +161,8 @@ public class CheckoutController {
         model.addAttribute("idempotencyKey", UUID.randomUUID().toString());
         model.addAttribute("pointBalance", balance);
         model.addAttribute("pointsMax", pointsMax);
-        // Lua chon VNPay chi hien khi da nhap khoa sandbox (vnpay.tmn-code
-        // + vnpay.hash-secret trong application.properties cua may chay).
         model.addAttribute("vnpayEnabled", vnpayService.isConfigured());
+        model.addAttribute("momoEnabled", momoService.isConfigured());
         return "checkout/checkout";
     }
 
@@ -310,10 +318,19 @@ public class CheckoutController {
         PaymentMethod method = PaymentMethod.from(paymentMethod);
         boolean allowed = (method == PaymentMethod.COD && settings.paymentCodEnabled())
                 || (method == PaymentMethod.BANK_TRANSFER && settings.paymentBankingEnabled())
-                || (method == PaymentMethod.VNPAY && vnpayService.isConfigured());
+                || (method == PaymentMethod.VNPAY && vnpayService.isConfigured())
+                || (method == PaymentMethod.MOMO && momoService.isConfigured());
         if (!allowed) {
             redirect.addFlashAttribute("checkoutError",
                     "Phương thức thanh toán này hiện không được cửa hàng hỗ trợ.");
+            return "redirect:/checkout" + back;
+        }
+
+        if (method == PaymentMethod.MOMO && expectedTotal != null
+                && expectedTotal.compareTo(BigDecimal.ZERO) > 0
+                && expectedTotal.compareTo(BigDecimal.valueOf(1000)) < 0) {
+            redirect.addFlashAttribute("checkoutError",
+                    "Đơn dưới 1.000đ không thanh toán được bằng Ví MoMo, vui lòng chọn phương thức khác.");
             return "redirect:/checkout" + back;
         }
 
@@ -331,15 +348,18 @@ public class CheckoutController {
         }
         session.removeAttribute(CartService.SESSION_VOUCHER_CODE);
 
-        if (method == PaymentMethod.VNPAY) {
-            // Don 0đ (diem tru het) thi khong can qua cong: ve success luon.
+        if (method == PaymentMethod.BANK_TRANSFER) {
+            // Don 0đ (diem tru het) thi khong can chuyen khoan: ve success luon.
             if (placed.total() == null || placed.total().compareTo(BigDecimal.ZERO) <= 0) {
                 return "redirect:/checkout/success?orderCode=" + placed.order().getOrderCode();
             }
-            // Khong ep bankCode: de VNPay hien trang chon phuong thuc voi
-            // cac phuong thuc da bat cho merchant nay (QR / the ATM / quoc
-            // te). Ep VNPAYQR se loi code 76 "Ngan hang thanh toan khong
-            // duoc ho tro" neu tai khoan sandbox chua bat dich vu QR.
+            return "redirect:/payment/vietqr?orderCode=" + placed.order().getOrderCode();
+        }
+
+        if (method == PaymentMethod.VNPAY) {
+            if (placed.total() == null || placed.total().compareTo(BigDecimal.ZERO) <= 0) {
+                return "redirect:/checkout/success?orderCode=" + placed.order().getOrderCode();
+            }
             try {
                 String payUrl = vnpayService.createPaymentUrl(placed.order(),
                         VnpayService.clientIp(request), null);
@@ -350,26 +370,61 @@ public class CheckoutController {
                 return "redirect:/checkout/success?orderCode=" + placed.order().getOrderCode();
             }
         }
+
+        if (method == PaymentMethod.MOMO) {
+            if (placed.total() == null || placed.total().compareTo(BigDecimal.ZERO) <= 0) {
+                return "redirect:/checkout/success?orderCode=" + placed.order().getOrderCode();
+            }
+            // MoMo: goi API tao thanh toan truoc de lay payUrl roi moi redirect
+            // (khac VNPay: tu tao URL bang GET, khong can goi API).
+            try {
+                String payUrl = momoService.createPaymentUrl(placed.order());
+                return "redirect:" + payUrl;
+            } catch (IllegalStateException e) {
+                // Khoa chua cau hinh / MoMo tu choi / goi API loi: don da tao
+                // (PENDING), khach bam "Thanh toan lai" o trang success sau.
+                // Ghi ly do ra log de biet chinh xac vi sao.
+                log.warn("MoMo tao thanh toan that bai cho don {}: {}",
+                        placed.order().getOrderCode(), e.getMessage());
+                return "redirect:/checkout/success?orderCode=" + placed.order().getOrderCode();
+            }
+        }
         return "redirect:/checkout/success?orderCode=" + placed.order().getOrderCode();
     }
 
-    /** Trang xac nhan sau khi dat hang. Tham so vnpay do VNPay Return gui kem. */
+    /** Trang xac nhan sau khi dat hang. Tham so vnpay/momo do cong thanh toan gui kem. */
     @GetMapping("/checkout/success")
     public String success(Authentication auth, @RequestParam String orderCode,
-                          @RequestParam(required = false) String vnpay, Model model) {
+                          @RequestParam(required = false) String vnpay,
+                          @RequestParam(required = false) String momo, Model model) {
         User user = currentUser(auth);
         Orders order = checkoutService.findByCode(orderCode).orElse(null);
         if (order == null || user == null || !order.getUser().getId().equals(user.getId())) {
             return "redirect:/cart";
         }
-        String message = switch (vnpay == null ? "" : vnpay) {
-            case "success" -> "Thanh toán thành công. Cảm ơn bạn đã mua hàng tại LUMINOUS!";
-            case "failed" -> "Thanh toán chưa thành công. Đơn vẫn ở trạng thái chờ thanh toán,"
-                    + " bạn có thể thử lại bằng nút bên dưới.";
-            case "invalid" -> "Không xác minh được kết quả trả về từ VNPay."
-                    + " Đơn vẫn ở trạng thái chờ thanh toán.";
-            default -> null;
-        };
+        Payment payment = checkoutService.paymentOf(order.getId()).orElse(null);
+        boolean paid = payment != null && payment.getPaymentStatus() == PaymentStatus.PAID;
+        String message;
+        if (paid) {
+            message = ("success".equals(momo) || "success".equals(vnpay))
+                    ? "Thanh toán thành công. Cảm ơn bạn đã mua hàng tại LUMINOUS!" : null;
+        } else {
+            message = switch (momo == null ? "" : momo) {
+                case "success" -> "Thanh toán thành công. Cảm ơn bạn đã mua hàng tại LUMINOUS!";
+                case "failed" -> "Thanh toán chưa thành công. Đơn vẫn ở trạng thái chờ thanh toán,"
+                        + " bạn có thể thử lại bằng nút bên dưới.";
+                case "invalid" -> "Không xác minh được kết quả trả về từ MoMo."
+                        + " Đơn vẫn ở trạng thái chờ thanh toán.";
+                default -> switch (vnpay == null ? "" : vnpay) {
+                    case "success" -> "Thanh toán thành công. Cảm ơn bạn đã mua hàng tại LUMINOUS!";
+                    case "failed" -> "Thanh toán chưa thành công. Đơn vẫn ở trạng thái chờ thanh toán,"
+                            + " bạn có thể thử lại bằng nút bên dưới.";
+                    case "invalid" -> "Không xác minh được kết quả trả về từ VNPay."
+                            + " Đơn vẫn ở trạng thái chờ thanh toán.";
+                    default -> null;
+                };
+            };
+        }
         fillSuccessModel(order, message, model);
         return "checkout/success";
     }
@@ -383,10 +438,16 @@ public class CheckoutController {
         model.addAttribute("paid", payment != null && payment.getPaymentStatus() == PaymentStatus.PAID);
         model.addAttribute("message", message);
         model.addAttribute("orderCode", order.getOrderCode());
-        // Don VNPay chua tra thi cho bam "Thanh toan lai" (het han 15 phut,
-        // dong tab giua chung, hoac tra that bai).
+
+        //don chua tra thi cho thanh toan lai
         model.addAttribute("canRetryVnpay", payment != null
                 && payment.getPaymentMethod() == PaymentMethod.VNPAY
+                && payment.getPaymentStatus() == PaymentStatus.PENDING);
+        model.addAttribute("canRetryMomo", payment != null
+                && payment.getPaymentMethod() == PaymentMethod.MOMO
+                && payment.getPaymentStatus() == PaymentStatus.PENDING);
+        model.addAttribute("canPayVietqr", payment != null
+                && payment.getPaymentMethod() == PaymentMethod.BANK_TRANSFER
                 && payment.getPaymentStatus() == PaymentStatus.PENDING);
     }
 

@@ -88,7 +88,7 @@
 .review-summary { background: #fff; border: 1px solid #eee; border-radius: 12px; padding: 22px 26px; display: flex; gap: 32px; align-items: flex-start; flex-wrap: wrap; }
 .review-score-number { font-size: 40px; font-weight: 800; color: var(--lum-red); line-height: 1; white-space: nowrap; }
 .review-score-total { font-size: 15px; font-weight: 600; color: var(--lum-text); }
-.review-stars { color: #e02424; letter-spacing: 2px; font-size: 18px; margin-top: 6px; white-space: nowrap; }
+.review-stars { color: #FFC107; letter-spacing: 2px; font-size: 18px; margin-top: 6px; white-space: nowrap; }
 .review-stars.small { font-size: 14px; margin-top: 0; }
 .review-score-count { color: var(--lum-muted); font-size: 13px; margin-top: 6px; white-space: nowrap; }
 .review-filters { display: flex; flex-wrap: wrap; gap: 10px; flex: 1; }
@@ -106,10 +106,12 @@
 .shop-reply-head { font-weight: 700; font-size: 13px; color: var(--lum-green-dark); }
 .shop-reply-head span { font-weight: 400; color: var(--lum-muted); margin-left: 6px; }
 .shop-reply p { margin: 6px 0 0; font-size: 14px; line-height: 1.7; }
-.review-pagination { display: flex; gap: 8px; justify-content: center; margin-top: 22px; }
-.review-pagination a { min-width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid #e5e9e5; border-radius: 6px; background: #fff; color: var(--lum-text); text-decoration: none; font-size: 14px; font-weight: 600; padding: 0 10px; }
-.review-pagination a.active { background: var(--lum-green); border-color: var(--lum-green); color: #fff; }
-.review-pagination a:hover { border-color: var(--lum-green); color: var(--lum-green-dark); }
+/*Phan trang danh gia*/
+.shop-pagination { display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 22px; flex-wrap: wrap; }
+.shop-pagination .page-link { display: inline-flex; justify-content: center; align-items: center; min-width: 40px; height: 40px; padding: 0 12px; border: 1px solid #b9c4b5; border-radius: 6px; background: #fff; color: var(--lum-text); font-size: 14px; font-weight: 600; text-decoration: none; }
+.shop-pagination a.page-link:hover { border-color: var(--lum-green); color: var(--lum-green-dark); background: var(--lum-green-soft); }
+.shop-pagination .page-link-current { background: var(--lum-green); border-color: var(--lum-green); color: #fff; }
+.shop-pagination .page-link-disabled { color: var(--lum-muted); cursor: not-allowed; }
 
 /* ---------- Mo ta rich text (HTML tu TinyMCE): anh, bang, danh sach ---------- */
 .description-content img { max-width: 100%; height: auto; border-radius: 8px; }
@@ -133,3 +135,25 @@
 .review-media { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .review-media img { width: 72px; height: 72px; object-fit: cover; border-radius: 8px; border: 1px solid #eee; }
 .review-media video { width: 180px; max-width: 100%; border-radius: 8px; border: 1px solid #eee; }
+
+@media (max-width: 768px) {
+  .product-reviews { padding: 20px 16px; }
+  .review-summary { padding: 16px; gap: 16px; }
+  .review-score-number { font-size: 32px; }
+  .review-item { gap: 10px; padding: 16px 0; }
+  .product-specs, .detail-usage { padding: 16px; }
+  .specs-table th { width: 120px; padding: 10px 12px; }
+  .specs-table td { padding: 10px 12px; }
+  .detail-description { padding: 0 16px; }
+}
+@media (max-width: 480px) {
+  .detail-price-row { flex-wrap: wrap; gap: 8px; }
+  .detail-price { font-size: 24px; }
+  .detail-quantity { flex-wrap: wrap; gap: 10px; }
+  .review-avatar { width: 36px; height: 36px; min-width: 36px; font-size: 18px; }
+  .review-comment { font-size: 14px; }
+  .review-media video { width: 100%; }
+  .section-title-row h2 { font-size: 18px; }
+  .related-body { padding: 12px; padding-bottom: 60px; }
+  .shop-pagination .page-link { min-width: 36px; height: 36px; }
+}

@@ -9,12 +9,14 @@ import com.luminous.dto.RoutineStep;
 import com.luminous.model.Notification;
 import com.luminous.model.OrderDetail;
 import com.luminous.model.Orders;
+import com.luminous.model.Payment;
 import com.luminous.model.Review;
 import com.luminous.model.SkinQuizResult;
 import com.luminous.model.SkinRoutine;
 import com.luminous.model.User;
 import com.luminous.model.Voucher;
 import com.luminous.model.enums.OrderStatus;
+import com.luminous.model.enums.PaymentStatus;
 import com.luminous.repository.UserRepository;
 import com.luminous.repository.order.OrderDetailRepository;
 import com.luminous.repository.order.OrderRepository;
@@ -33,6 +35,7 @@ import com.luminous.service.admin.OrderAutoCompleteService;
 import com.luminous.service.auth.VerificationService;
 import com.luminous.service.notification.NotificationService;
 import com.luminous.service.shop.CartService;
+import com.luminous.service.shop.CheckoutService;
 import com.luminous.service.skinquiz.SkinQuizService;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
@@ -68,27 +71,40 @@ import java.util.Map;
 @RequestMapping("/account")
 public class AccountController {
 
-    /** Tab loc don mua (ten tab theo yeu cau, anh xa sang trang thai don that trong DB). */
-    public record OrderTab(String key, String label, List<OrderStatus> statuses) {
+    public record OrderTab(String key, String label, List<OrderStatus> statuses,
+                           PaymentStatus paymentStatus) {
     }
 
     public static final List<OrderTab> TABS = List.of(
-            new OrderTab("ALL", "Tất cả", null),
-            new OrderTab("PENDING_PAYMENT", "Chờ thanh toán", List.of(OrderStatus.PENDING)),
-            new OrderTab("SHIPPING", "Vận chuyển", List.of(OrderStatus.CONFIRMED, OrderStatus.SHIPPING)),
-            new OrderTab("AWAITING_DELIVERY", "Chờ giao hàng", List.of(OrderStatus.DELIVERED)),
-            new OrderTab("COMPLETED", "Hoàn thành", List.of(OrderStatus.COMPLETED)),
-            new OrderTab("CANCELLED", "Đã hủy", List.of(OrderStatus.CANCELLED)),
-            new OrderTab("RETURNED", "Trả hàng", List.of(OrderStatus.RETURNED)));
+            new OrderTab("ALL", "Tất cả", null, null),
+            new OrderTab("PENDING_PAYMENT", "Chờ thanh toán", List.of(OrderStatus.PENDING), null),
+            new OrderTab("PAID", "Đã thanh toán", null, PaymentStatus.PAID),
+            new OrderTab("SHIPPING", "Vận chuyển", List.of(OrderStatus.CONFIRMED, OrderStatus.SHIPPING), null),
+            new OrderTab("AWAITING_DELIVERY", "Chờ giao hàng", List.of(OrderStatus.DELIVERED), null),
+            new OrderTab("COMPLETED", "Hoàn thành", List.of(OrderStatus.COMPLETED), null),
+            new OrderTab("CANCELLED", "Đã hủy", List.of(OrderStatus.CANCELLED), null),
+            new OrderTab("RETURNED", "Trả hàng", List.of(OrderStatus.RETURNED), null));
 
     private static OrderTab tabOf(String key) {
         return TABS.stream().filter(t -> t.key().equals(key)).findFirst().orElse(TABS.get(0));
     }
 
+    private static boolean matchesTab(OrderTab tab, Orders order, Map<Integer, Payment> paymentsByOrder) {
+        if (tab.statuses() != null && !tab.statuses().contains(order.getStatus())) {
+            return false;
+        }
+        if (tab.paymentStatus() != null) {
+            Payment payment = paymentsByOrder.get(order.getId());
+            return payment != null && payment.getPaymentStatus() == tab.paymentStatus();
+        }
+        return true;
+    }
+
     public record OrderCard(Orders order, List<OrderLineItem> lines,
                             LocalDateTime reviewDeadline,
                             boolean canReview, boolean canReturn,
-                            boolean canConfirmReceived, boolean allReviewed) {
+                            boolean canConfirmReceived, boolean allReviewed,
+                            Payment payment, boolean claimed, String claimedAt) {
     }
 
     /** Ly do tra hang cho form yeu cau tra hang / hoan tien. */
@@ -397,16 +413,20 @@ public class AccountController {
         User user = currentUser(details);
         OrderTab activeTab = tabOf(tab);
         List<Orders> all = orders.findByUserIdOrderByOrderDateDesc(user.getId());
+
+        Map<Integer, Payment> paymentsByOrder = new LinkedHashMap<>();
+        for (Orders order : all) {
+            paymentsByOrder.put(order.getId(), adminOrders.paymentOf(order.getId()));
+        }
         Map<String, Long> counts = new LinkedHashMap<>();
         for (OrderTab t : TABS) {
-            counts.put(t.key(), t.statuses() == null ? (long) all.size()
-                    : all.stream().filter(o -> t.statuses().contains(o.getStatus())).count());
+            counts.put(t.key(), all.stream().filter(o -> matchesTab(t, o, paymentsByOrder)).count());
         }
-        List<Orders> filtered = activeTab.statuses() == null ? all
-                : all.stream().filter(o -> activeTab.statuses().contains(o.getStatus())).toList();
+        List<Orders> filtered = all.stream()
+                .filter(o -> matchesTab(activeTab, o, paymentsByOrder)).toList();
         List<OrderCard> cards = new ArrayList<>();
         for (Orders order : filtered) {
-            cards.add(cardOf(order, user.getId()));
+            cards.add(cardOf(order, user.getId(), paymentsByOrder.get(order.getId())));
         }
         model.addAttribute("user", user);
         model.addAttribute("tabs", TABS);
@@ -426,13 +446,14 @@ public class AccountController {
         Orders order = ownOrder(id, details);
         User user = currentUser(details);
         model.addAttribute("user", user);
-        model.addAttribute("card", cardOf(order, user.getId()));
+        model.addAttribute("card", cardOf(order, user.getId(), adminOrders.paymentOf(order.getId())));
         // Thanh trang thai 5 buoc giong trang chi tiet don ben admin
         // (AdminOrderService.stepItems): label + moc thoi gian + trang thai
         // done/current/todo cua tung buoc. Nhan vien tao: don online thuong
         // khong co (hien "—"), don tai quay co ten admin tao.
         model.addAttribute("stepItems", AdminOrderService.stepItems(order));
         model.addAttribute("createdByName", adminOrders.createdByName(order.getCreatedBy()));
+        model.addAttribute("paymentMethodLabel", adminOrders.paymentMethodLabel(order.getId()));
         model.addAttribute("accountMenu", "orders");
         return "account/order-detail";
     }
@@ -442,7 +463,7 @@ public class AccountController {
      * ngay hoan thanh). Trong han thi duoc danh gia / tra hang / xac nhan
      * da nhan; het han thi don tu hoan thanh, khong danh gia / tra hang nua.
      */
-    private OrderCard cardOf(Orders order, Integer userId) {
+    private OrderCard cardOf(Orders order, Integer userId, Payment payment) {
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime deadline = OrderAutoCompleteService.reviewDeadline(order);
         boolean withinWindow = OrderAutoCompleteService.isWithinReviewWindow(order, now);
@@ -462,7 +483,9 @@ public class AccountController {
                 deliveredOrCompleted && withinWindow && !allReviewed,
                 deliveredOrCompleted && withinWindow,
                 order.getStatus() == OrderStatus.DELIVERED && withinWindow,
-                allReviewed);
+                allReviewed, payment,
+                CheckoutService.isVietqrClaimed(order),
+                CheckoutService.vietqrClaimedAt(order));
     }
 
     private List<OrderLineItem> linesOf(Integer orderId) {

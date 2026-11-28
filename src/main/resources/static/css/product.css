@@ -295,3 +295,13 @@
 .shop-pagination a.page-link:hover { border-color: var(--lum-green); color: var(--lum-green-dark); background: var(--lum-green-soft); }
 .shop-pagination .page-link-current { background: var(--lum-green); border-color: var(--lum-green); color: #fff; }
 .shop-pagination .page-link-disabled { color: var(--lum-muted); cursor: not-allowed; }
+
+@media (max-width: 576px) {
+  .shop-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .shop-card-body { padding: 12px; }
+  .shop-name { font-size: 14px; min-height: 40px; }
+  .shop-price { font-size: 15px; }
+  .btn-add { width: 36px; height: 36px; right: 12px; bottom: 12px; font-size: 16px; }
+  .shop-search input { font-size: 14px; padding: 10px 14px; }
+  .shop-pagination .page-link { min-width: 36px; height: 36px; }
+}

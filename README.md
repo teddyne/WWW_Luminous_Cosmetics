@@ -117,7 +117,9 @@ src/main/resources/
 
 - Code ngắn gọn, dễ đọc, dễ hiểu.
 
-## 3. Tài khoản thẻ VNPay sandbox để test thanh toán
+## 3. Thanh toán
+
+### 3.1. Tài khoản thẻ VNPay sandbox để test thanh toán
 
 | | |
 | --- | --- |
@@ -125,3 +127,21 @@ src/main/resources/
 | Tên chủ thẻ | NGUYEN VAN A |
 | Ngày phát hành | 07/15 |
 | OTP | 123456 |
+
+### 3.2. Khóa và cấu hình
+
+- VNPay sandbox: `vnpay.tmn-code` + `vnpay.hash-secret` trong `application.properties` (đăng ký tại https://pay.vnpaytest.vn/dev-registration).
+- MoMo sandbox: 3 khóa (partner code, access key, secret key) + return-url/ipn-url trong `application.properties`.
+- VietQR: cấu hình tài khoản nhận tiền trong trang Cài đặt > Thanh toán (ngân hàng + số tài khoản + tên chủ tài khoản).
+
+### 3.3. Cách test từng phương thức
+
+- COD: đặt hàng bình thường, không cần gì thêm.
+- VNPay: chọn VNPay khi thanh toán, dùng thẻ test NCB 9704198526191432198, NGUYEN VAN A, 07/15, OTP 123456. Không quét mã QR VNPay sandbox bằng app ngân hàng thật — bấm xác nhận sẽ trừ tiền thật.
+- VietQR: chọn chuyển khoản, quét mã bằng app ngân hàng, chuyển đúng số tiền, nội dung là mã đơn; bấm "Tôi đã chuyển khoản"; admin vào chi tiết đơn bấm "Xác nhận đã nhận tiền" sau khi thấy tiền vào tài khoản.
+- MoMo: chọn Ví MoMo, trang MoMo hiện mã QR. Thanh toán thẻ trên sandbox hiện bị chặn (nhà phát hành sandbox từ chối cả 3 thẻ test, lỗi 1002) và không tải được app MoMo Test. Để kiểm chứng luồng MoMo phía shop, dùng tool IPN giả lập `MomoIpnGiaLap.java`: `java MomoIpnGiaLap.java <mã đơn> <tổng tiền>` - đơn sẽ chuyển sang "Đã thanh toán".
+
+### 3.4. Lưu ý chung
+
+- Tự hủy đơn chưa trả: VNPay/MoMo 30 phút, VietQR 24 giờ, COD không tự hủy.
+- Kho trừ ngay khi tạo đơn; hủy đơn hoàn lại kho, điểm và lượt voucher.

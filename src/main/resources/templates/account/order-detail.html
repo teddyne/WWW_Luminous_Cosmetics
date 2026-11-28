@@ -66,6 +66,41 @@
           <div th:if="${card.order.note != null and !card.order.note.isBlank()}" class="alert alert-light border rounded-3 mt-3 mb-0">
             <span class="fw-semibold">Ghi chú: </span><span th:text="${card.order.note}"></span>
           </div>
+          <div class="order-pay-box mt-3" th:if="${card.payment != null}">
+            <div class="order-info-label">Thanh toán</div>
+            <div class="order-info-value" th:text="${paymentMethodLabel}">Phương thức thanh toán</div>
+            <div class="order-info-sub">
+              <span class="pay-badge" th:classappend="${card.payment.paymentStatus.name() == 'PAID'} ? ' paid' : ' pending'"
+                    th:text="${card.payment.paymentStatus.label()}">Chờ thanh toán</span>
+              <span th:text="' · ' + ${#numbers.formatDecimal(card.payment.amount, 1, 'POINT', 0, 'COMMA')} + 'đ'">0đ</span>
+              <span th:if="${card.payment.paidAt != null}"
+                    th:text="' · Đã trả lúc ' + ${#temporals.format(card.payment.paidAt, 'dd/MM/yyyy HH:mm')}"></span>
+            </div>
+            <div class="order-info-sub" th:if="${card.payment.transactionCode != null and !card.payment.transactionCode.isBlank()}"
+                 th:text="'Mã giao dịch: ' + ${card.payment.transactionCode}">Mã giao dịch</div>
+            <!-- Da bao chuyen khoan: dau hieu ro de khach khoi chuyen nham 2 lan. -->
+            <div class="claimed-note mt-2"
+                 th:if="${card.claimed and card.payment.paymentStatus.name() != 'PAID'}">
+              <span>✓ Bạn đã báo chuyển khoản</span><span th:if="${card.claimedAt != null}" th:text="' lúc ' + ${card.claimedAt}"></span><span>. Shop sẽ kiểm tra tiền vào tài khoản rồi xác nhận đơn, bạn không cần chuyển khoản lại.</span>
+            </div>
+            <!-- Don chua tra: mo lai trang thanh toan (don VietQR dat truoc khi shop nhap tai khoan thi mo lai ma o day) -->
+            <div class="mt-2" th:if="${card.payment.paymentStatus.name() != 'PAID' and card.order.status.name() != 'CANCELLED'}">
+              <a th:if="${card.payment.paymentMethod.name() == 'BANK_TRANSFER' and !card.claimed}"
+                 th:href="@{/payment/vietqr(orderCode=${card.order.orderCode})}"
+                 class="btn-order primary text-decoration-none">Quét mã VietQR để thanh toán</a>
+              <a th:if="${card.payment.paymentMethod.name() == 'VNPAY'}"
+                 th:href="@{/payment/vnpay/retry(orderCode=${card.order.orderCode})}"
+                 class="btn-order primary text-decoration-none">Thanh toán lại bằng VNPay</a>
+              <a th:if="${card.payment.paymentMethod.name() == 'MOMO'}"
+                 th:href="@{/payment/momo/retry(orderCode=${card.order.orderCode})}"
+                 class="btn-order primary text-decoration-none">Thanh toán lại bằng MoMo</a>
+              <div class="order-note mt-1" th:if="${card.payment.paymentMethod.name() == 'BANK_TRANSFER' and !card.claimed}">Mở lại mã QR để quét chuyển khoản. Tài khoản nhận tiền của shop đã được nhập, mã sẽ hiện đúng số tài khoản.</div>
+              <!-- Da bao chuyen khoan: an nut to de khoi chuyen nham 2 lan, chi de link nho mo lai ma (phong bam nham nut bao). -->
+              <a th:if="${card.payment.paymentMethod.name() == 'BANK_TRANSFER' and card.claimed}"
+                 th:href="@{/payment/vietqr(orderCode=${card.order.orderCode})}"
+                 class="order-note text-decoration-underline">Chưa chuyển khoản? Mở lại mã QR</a>
+            </div>
+          </div>
         </div>
 
         <div class="account-card">
