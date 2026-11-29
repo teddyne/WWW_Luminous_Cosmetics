@@ -410,6 +410,9 @@ public class CheckoutService {
                 // Khoa mo coi (lan truoc giu khoa roi that bai truoc khi tao
                 // don): xoa khoa cu roi giu lai de khach dat lai binh thuong.
                 idempotency.deleteStale(idempotencyKey, user.getId());
+                // Sinh ma moi: ma cu co the vua trung voi don cua khach khac
+                // (trung ma thi claim that bai) nen claim lai phai dung ma moi.
+                orderCode = newOrderCode();
                 if (!idempotency.claim(idempotencyKey, user.getId(), orderCode)) {
                     throw new IllegalArgumentException("Đơn hàng đang được xử lý, vui lòng thử lại sau.");
                 }
@@ -551,8 +554,10 @@ public class CheckoutService {
 
     /** Ma don duy nhat, chi gom chu + so de dung lam vnp_TxnRef. */
     private String newOrderCode() {
-        String ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss"));
-        int rnd = ThreadLocalRandom.current().nextInt(1000, 10000);
+        // Them mili-giay + random 6 so: ban cu chi co gio den giay + 4 so
+        // (9.000 ma/giay) nen 2 khach dat cung giay co the trung ma nhau.
+        String ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmssSSS"));
+        int rnd = ThreadLocalRandom.current().nextInt(100000, 1000000);
         return "LM" + ts + rnd;
     }
 }

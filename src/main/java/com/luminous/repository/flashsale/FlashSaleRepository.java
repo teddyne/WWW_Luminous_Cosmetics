@@ -20,6 +20,8 @@ public interface FlashSaleRepository extends JpaRepository<FlashSale, Integer> {
     @Query("SELECT f FROM FlashSale f WHERE f.status = :status AND f.startAt > :now ORDER BY f.startAt ASC")
     List<FlashSale> findUpcoming(@Param("status") FlashSaleStatus status, @Param("now") LocalDateTime now);
 
+    List<FlashSale> findByRecurringDailyTrueAndStatus(FlashSaleStatus status);
+
     @Query("SELECT f FROM FlashSale f WHERE "
             + "(:q IS NULL OR :q = '' OR LOWER(f.name) LIKE LOWER(CONCAT('%', :q, '%'))) AND ("
             + " :display = '' OR "

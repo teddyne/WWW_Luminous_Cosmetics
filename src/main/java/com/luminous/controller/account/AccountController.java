@@ -78,6 +78,7 @@ public class AccountController {
 
     public record OrderTab(String key, String label) {
     }
+
     public static final List<OrderTab> TABS = List.of(
             new OrderTab("ALL", "Tất cả"),
             new OrderTab("PENDING_PAYMENT", "Chờ thanh toán"),
@@ -985,6 +986,14 @@ public class AccountController {
     @PostMapping("/notifications/read-all")
     public String readAllNotifications(@AuthenticationPrincipal CustomUserDetails details) {
         notifications.markAllRead(details.getUser().getId());
+        return "redirect:/account/notifications";
+    }
+
+    /** Xoa nhieu thong bao da chon (chi xoa thong bao cua chinh tai khoan). */
+    @PostMapping("/notifications/delete")
+    public String deleteNotifications(@AuthenticationPrincipal CustomUserDetails details,
+                                      @RequestParam(required = false) List<Integer> ids) {
+        notifications.deleteForUser(details.getUser().getId(), ids);
         return "redirect:/account/notifications";
     }
 

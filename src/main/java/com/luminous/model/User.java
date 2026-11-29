@@ -77,6 +77,13 @@ public class User {
         return "GOOGLE".equals(provider) || (googleProviderId != null && !googleProviderId.isBlank());
     }
 
+    /** Co email dang nhap that hay chua: tai khoan dang ky bang sdt chi co
+        email gia phone_<sdt>@luminous.vn (hoac email rong o du lieu cu). */
+    public boolean hasRealEmail() {
+        return email != null && !email.isBlank()
+                && !(email.startsWith("phone_") && email.endsWith("@luminous.vn"));
+    }
+
     /**
      * Chu cai dau lam anh dai dien: anh Google/anh tai len co the khong hien
      * duoc (link het han, mang chan), chu cai thi luon hien. Lay chu dau cua

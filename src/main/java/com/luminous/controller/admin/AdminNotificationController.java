@@ -9,6 +9,9 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import java.util.List;
 
 /** Trang Thong bao cua admin: cac su kien can admin xu ly (tra hang, bao da tra...). */
 @Controller
@@ -33,6 +36,23 @@ public class AdminNotificationController {
     @PostMapping("/read-all")
     public String readAll(@AuthenticationPrincipal CustomUserDetails details) {
         notifications.markAllShopRead();
+        return "redirect:/admin/notifications";
+    }
+
+    /** Xoa nhieu su kien chung cua shop da chon (chi nhan bulkAction=delete). */
+    @PostMapping("/bulk")
+    public String bulk(@AuthenticationPrincipal CustomUserDetails details,
+                       @RequestParam(required = false) List<Integer> ids,
+                       @RequestParam String bulkAction,
+                       RedirectAttributes redirect) {
+        if (ids == null || ids.isEmpty() || !"delete".equals(bulkAction)) {
+            redirect.addFlashAttribute("toast", "Chưa chọn thông báo nào để xóa");
+            redirect.addFlashAttribute("toastType", "error");
+            return "redirect:/admin/notifications";
+        }
+        int deleted = notifications.deleteShopEvents(ids);
+        redirect.addFlashAttribute("toast", "Đã xóa " + deleted + " thông báo");
+        redirect.addFlashAttribute("toastType", "success");
         return "redirect:/admin/notifications";
     }
 

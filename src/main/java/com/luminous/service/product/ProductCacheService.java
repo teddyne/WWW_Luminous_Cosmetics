@@ -189,7 +189,8 @@ public class ProductCacheService {
                 variantPrices,
                 p.getCreatedAt() == null ? null : p.getCreatedAt().toString(),
                 v == null ? null : v.getSize(),
-                v == null ? null : v.getShadeName());
+                v == null ? null : v.getShadeName(),
+                card.displayPrice());
     }
 
     /**
@@ -253,7 +254,7 @@ public class ProductCacheService {
         product.setMedia(media);
 
         return new ProductCard(product, variant, c.imageUrl(), c.rating(),
-                c.reviewCount(), c.soldCount());
+                c.reviewCount(), c.soldCount(), c.effectivePrice());
     }
 
     // ---------- Tac vu Redis (luon bat loi) ----------

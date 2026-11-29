@@ -100,7 +100,9 @@ function confirmBulkDelete() {
   actionInput.name = "bulkAction";
   actionInput.value = "delete";
   form.appendChild(actionInput);
-  text.textContent = "Xóa " + ids.length + " mục đã chọn? Những mục đã có dữ liệu liên quan sẽ được bỏ qua.";
+  text.textContent = (bar.dataset.confirmText
+      || "Xóa {n} mục đã chọn? Những mục đã có dữ liệu liên quan sẽ được bỏ qua.")
+      .replace("{n}", ids.length);
   var btn = document.getElementById("confirmBtn");
   if (btn) {
     btn.textContent = "Xác nhận xóa";
@@ -578,6 +580,32 @@ function bindFlashPickRows() {
   refreshSelectedCount();
 }
 
+function bindFlashRecurring() {
+  var check = document.getElementById("saleRecurring");
+  if (!check) return;
+  var fixed = document.getElementById("saleFixedTimes");
+  var recurring = document.getElementById("saleRecurringTimes");
+  var start = document.getElementById("saleStart");
+  var end = document.getElementById("saleEnd");
+  var startTime = document.getElementById("saleRecurringStart");
+  var endTime = document.getElementById("saleRecurringEnd");
+  var startDate = document.getElementById("saleRecurringStartDate");
+  var endDate = document.getElementById("saleRecurringEndDate");
+  var apply = function () {
+    var on = check.checked;
+    if (fixed) fixed.classList.toggle("d-none", on);
+    if (recurring) recurring.classList.toggle("d-none", !on);
+    if (start) { start.disabled = on; start.required = !on; }
+    if (end) { end.disabled = on; end.required = !on; }
+    if (startTime) startTime.required = on;
+    if (endTime) endTime.required = on;
+    if (startDate) startDate.required = on;
+    if (endDate) endDate.required = on;
+  };
+  check.addEventListener("change", apply);
+  apply();
+}
+
 document.addEventListener("DOMContentLoaded", function () {
   bindVoucherScope();
   bindDiscountType();
@@ -588,16 +616,19 @@ document.addEventListener("DOMContentLoaded", function () {
   bindCountUp();
   bindMoneyInputs();
   bindFlashPickRows();
+  bindFlashRecurring();
 });
 
 document.addEventListener("change", function (event) {
   if (event.target.classList.contains("select-all")) {
-    var table = event.target.closest("table");
-    if (table) {
-      table.querySelectorAll(".row-check").forEach(function (c) {
-        c.checked = event.target.checked;
-      });
-    }
+    // Bang thi chon trong bang; danh sach thong bao khong co bang thi chon
+    // trong khoi card chua danh sach.
+    var scope = event.target.closest("table")
+        || event.target.closest(".admin-card-body")
+        || document;
+    scope.querySelectorAll(".row-check").forEach(function (c) {
+      c.checked = event.target.checked;
+    });
     updateBulkBar();
   }
   if (event.target.classList.contains("row-check")) {

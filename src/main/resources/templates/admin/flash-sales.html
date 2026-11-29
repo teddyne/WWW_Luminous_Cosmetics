@@ -53,6 +53,7 @@
                   <img th:if="${sale.bannerUrl != null}" th:src="${sale.bannerUrl}" class="flash-list-banner" th:alt="${sale.name}"/>
                   <div>
                     <div class="admin-name" th:text="${sale.name}">Flash Sale 11.11</div>
+                    <div class="admin-sub" th:if="${sale.recurringDaily}" th:text="'Lặp lại hằng ngày' + ((sale.recurringStartDate != null and sale.recurringEndDate != null) ? ' · ' + #temporals.format(sale.recurringStartDate, 'dd/MM/yyyy') + ' – ' + #temporals.format(sale.recurringEndDate, 'dd/MM/yyyy') : '')">Lặp lại hằng ngày</div>
                     <div class="admin-sub" th:if="${sale.description != null}" th:text="${sale.description}">Mô tả chương trình</div>
                   </div>
                 </div>

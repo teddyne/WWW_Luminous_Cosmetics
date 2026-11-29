@@ -110,6 +110,26 @@ public class NotificationService {
         });
     }
 
+    /** Xoa nhieu thong bao ca nhan da chon (chi xoa dung thong bao cua tai
+        khoan do, id cua nguoi khac gui kem se bi bo qua). Tra ve so dong da xoa. */
+    @Transactional
+    public int deleteForUser(Integer userId, List<Integer> ids) {
+        if (userId == null || ids == null || ids.isEmpty()) {
+            return 0;
+        }
+        return (int) notifications.deleteByIdInAndUserId(ids, userId);
+    }
+
+    /** Xoa nhieu su kien chung cua shop da chon (chi xoa dong scope ADMIN).
+        Tra ve so dong da xoa. */
+    @Transactional
+    public int deleteShopEvents(List<Integer> ids) {
+        if (ids == null || ids.isEmpty()) {
+            return 0;
+        }
+        return (int) notifications.deleteByIdInAndScope(ids, "ADMIN");
+    }
+
     /** Lan dau mo trang Thong bao: sinh 1 thong bao cho moi don da co (toi da 20 don gan nhat). */
     @Transactional
     public void ensureSeededFromOrders(User user) {

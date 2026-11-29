@@ -15,8 +15,10 @@ import com.luminous.repository.order.OrderDetailRepository;
 import com.luminous.repository.product.ProductRepository;
 import com.luminous.repository.product.ProductVariantRepository;
 import com.luminous.service.FileStorageService;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -25,7 +27,9 @@ import java.math.RoundingMode;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -65,12 +69,17 @@ public class FlashSaleService {
 
     public record FlashPrice(BigDecimal price, int discountPercent, Integer promoQuantity,
                              long soldQuantity, Integer maxPerCustomer,
-                             Integer saleId, String saleName) {
+                             Integer saleId, String saleName, LocalDateTime endAt) {
     }
 
     public Optional<FlashSale> activeSale() {
         LocalDateTime now = LocalDateTime.now();
         return sales.findLive(FlashSaleStatus.PUBLISHED, now).stream().findFirst();
+    }
+
+    /** Tat ca chuong trinh dang dien ra, xep theo gio ket thuc tang dan. */
+    public List<FlashSale> activeSales() {
+        return sales.findLive(FlashSaleStatus.PUBLISHED, LocalDateTime.now());
     }
 
     public Optional<FlashSale> upcomingSale() {
@@ -79,8 +88,18 @@ public class FlashSaleService {
     }
 
     public Optional<FlashSale> showcaseSale() {
-        Optional<FlashSale> active = activeSale();
-        return active.isPresent() ? active : upcomingSale();
+        return showcaseSales().stream().findFirst();
+    }
+
+    /** Chuong trinh de hien tren trang chu / trang flash-sale: tat ca chuong trinh
+        dang dien ra; neu khong co chuong trinh nao dang dien ra thi lay chuong trinh
+        sap dien ra gan nhat (neu co). */
+    public List<FlashSale> showcaseSales() {
+        List<FlashSale> live = activeSales();
+        if (!live.isEmpty()) {
+            return live;
+        }
+        return upcomingSale().map(List::of).orElse(List.of());
     }
 
     public Optional<FlashPrice> flashPrice(Integer variantId) {
@@ -199,6 +218,11 @@ public class FlashSaleService {
         form.setEndAt(sale.getEndAt());
         form.setStatus(sale.getStatus().name());
         form.setBannerUrl(sale.getBannerUrl());
+        form.setRecurringDaily(sale.isRecurringDaily());
+        form.setRecurringStartTime(sale.getRecurringStartTime());
+        form.setRecurringEndTime(sale.getRecurringEndTime());
+        form.setRecurringStartDate(sale.getRecurringStartDate());
+        form.setRecurringEndDate(sale.getRecurringEndDate());
         Set<Integer> chosen = new HashSet<>();
         Map<Integer, FlashSaleItem> byVariant = new HashMap<>();
         for (FlashSaleItem item : itemsOf(id)) {
@@ -245,6 +269,7 @@ public class FlashSaleService {
         validate(form);
         FlashSale sale = new FlashSale();
         applyForm(sale, form);
+        applyRecurringWindow(sale);
         sale.setCreatedAt(LocalDateTime.now());
         sale.setUpdatedAt(LocalDateTime.now());
         if (banner != null && !banner.isEmpty()) {
@@ -265,6 +290,7 @@ public class FlashSaleService {
         }
         String oldBanner = sale.getBannerUrl();
         applyForm(sale, form);
+        applyRecurringWindow(sale);
         sale.setUpdatedAt(LocalDateTime.now());
         if (banner != null && !banner.isEmpty()) {
             sale.setBannerUrl(files.storePromoImage(banner, form.getName()));
@@ -286,6 +312,7 @@ public class FlashSaleService {
         FlashSale sale = getOrThrow(id);
         sale.setStatus(status);
         sale.setUpdatedAt(LocalDateTime.now());
+        applyRecurringWindow(sale);
         sales.save(sale);
         invalidatePriceCache();
     }
@@ -333,6 +360,104 @@ public class FlashSaleService {
         priceCacheAt = 0;
     }
 
+    /** Chuong trinh lap lai hang ngay: khung gio (startAt/endAt) chi la lan chay
+        gan nhat, job truot no sang ngay hom sau khi het gio, chi trong khoang
+        [recurringStartDate, recurringEndDate]. So luong khuyen mai va gioi han
+        mua/khach tu tinh lai tu dau moi ngay vi soldCount chi dem don trong
+        khung gio hien tai. */
+    private void applyRecurringWindow(FlashSale sale) {
+        if (!sale.isRecurringDaily() || sale.getRecurringStartTime() == null
+                || sale.getRecurringEndTime() == null
+                || sale.getRecurringStartDate() == null || sale.getRecurringEndDate() == null) {
+            return;
+        }
+        // Chi truot khi cua so hien tai da het (tao moi / mo lai sau khi tam dung);
+        // dang dien ra thi giu nguyen de khong cat ngang chuong trinh.
+        if (sale.getEndAt() != null && !sale.getEndAt().isBefore(LocalDateTime.now())) {
+            return;
+        }
+        LocalDateTime[] window = nextDailyWindow(sale.getRecurringStartTime(),
+                sale.getRecurringEndTime(), sale.getRecurringStartDate(),
+                sale.getRecurringEndDate(), LocalDateTime.now());
+        if (window == null) {
+            return; // Het ngay ket thuc: giu cua so cuoi, chuong trinh hien "Da ket thuc".
+        }
+        sale.setStartAt(window[0]);
+        sale.setEndAt(window[1]);
+    }
+
+    /** Lan chay ke tiep cua khung gio co dinh trong ngay, chi trong khoang
+        [startDate, endDate]. Qua dem (vd 22:00-02:00) thi cua so keo sang ngay
+        hom sau. Het ngay ket thuc thi tra ve null (chuong trinh dung, khong
+        truot nua). */
+    private LocalDateTime[] nextDailyWindow(LocalTime start, LocalTime end,
+                                            LocalDate startDate, LocalDate endDate,
+                                            LocalDateTime now) {
+        LocalDate today = now.toLocalDate();
+        if (today.isBefore(startDate)) {
+            today = startDate;
+        }
+        if (today.isAfter(endDate)) {
+            return null;
+        }
+        LocalDateTime startAt;
+        LocalDateTime endAt;
+        if (end.isAfter(start)) {
+            startAt = LocalDateTime.of(today, start);
+            endAt = LocalDateTime.of(today, end);
+            if (!endAt.isAfter(now)) {
+                if (today.plusDays(1).isAfter(endDate)) {
+                    return null;
+                }
+                startAt = startAt.plusDays(1);
+                endAt = endAt.plusDays(1);
+            }
+        } else if (now.toLocalTime().isBefore(end)
+                && !today.minusDays(1).isBefore(startDate)) {
+            // Qua dem, dang trong cua so bat dau tu hom qua.
+            startAt = LocalDateTime.of(today.minusDays(1), start);
+            endAt = LocalDateTime.of(today, end);
+        } else {
+            startAt = LocalDateTime.of(today, start);
+            endAt = LocalDateTime.of(today.plusDays(1), end);
+            if (startAt.toLocalDate().isAfter(endDate)) {
+                return null;
+            }
+        }
+        return new LocalDateTime[]{startAt, endAt};
+    }
+
+    /** Chay moi 5 phut: chuong trinh lap lai hang ngay nao da het gio thi truot
+        khung gio sang ngay hom sau. Moi lan luu la 1 transaction rieng cua
+        repository nen 1 chuong trinh bi khoa lac quan khong anh huong cac
+        chuong trinh khac. */
+    @Scheduled(initialDelay = 60000, fixedRate = 300000)
+    public void slideRecurringWindows() {
+        LocalDateTime now = LocalDateTime.now();
+        for (FlashSale sale : sales.findByRecurringDailyTrueAndStatus(FlashSaleStatus.PUBLISHED)) {
+            if (sale.getRecurringStartTime() == null || sale.getRecurringEndTime() == null
+                    || sale.getRecurringStartDate() == null || sale.getRecurringEndDate() == null
+                    || sale.getEndAt() == null || !sale.getEndAt().isBefore(now)) {
+                continue;
+            }
+            try {
+                LocalDateTime[] window = nextDailyWindow(sale.getRecurringStartTime(),
+                        sale.getRecurringEndTime(), sale.getRecurringStartDate(),
+                        sale.getRecurringEndDate(), now);
+                if (window == null) {
+                    continue; // Het ngay ket thuc: khong truot nua.
+                }
+                sale.setStartAt(window[0]);
+                sale.setEndAt(window[1]);
+                sale.setUpdatedAt(now);
+                sales.save(sale);
+                invalidatePriceCache();
+            } catch (OptimisticLockingFailureException ignored) {
+                // Admin dang sua cung luc: bo qua, job lan sau truot lai.
+            }
+        }
+    }
+
     private Map<Integer, FlashPrice> priceMap() {
         long nowMs = System.currentTimeMillis();
         if (nowMs - priceCacheAt < PRICE_CACHE_TTL_MS) {
@@ -368,9 +493,13 @@ public class FlashSaleService {
             BigDecimal effective = display != null && display.compareTo(flash) < 0 ? display : flash;
             int percent = ProductCard.discountPercentOf(variant.getPrice(), effective);
             FlashPrice candidate = new FlashPrice(effective, percent, item.getPromoQuantity(),
-                    sold, item.getMaxPerCustomer(), sale.getId(), sale.getName());
+                    sold, item.getMaxPerCustomer(), sale.getId(), sale.getName(), sale.getEndAt());
             FlashPrice current = result.get(variant.getId());
-            if (current == null || effective.compareTo(current.price()) < 0) {
+            // Gia thap nhat thang; hoa gia thi chuong trinh ket thuc som hon thang
+            // (de the san pham va gioi han mua/khach tinh theo dung chuong trinh do).
+            if (current == null || effective.compareTo(current.price()) < 0
+                    || (effective.compareTo(current.price()) == 0
+                    && sale.getEndAt().isBefore(current.endAt()))) {
                 result.put(variant.getId(), candidate);
             }
         }
@@ -381,9 +510,19 @@ public class FlashSaleService {
         sale.setName(form.getName().trim());
         sale.setDescription(form.getDescription() == null || form.getDescription().isBlank()
                 ? null : form.getDescription().trim());
-        sale.setStartAt(form.getStartAt());
-        sale.setEndAt(form.getEndAt());
+        // Chuong trinh lap lai hang ngay: o nhap ngay gio bi tat nen form khong gui
+        // startAt/endAt; giu nguyen cua so hien tai (dang dien ra thi khong bi cat
+        // ngang khi doi gio), applyRecurringWindow se tinh lan chay ke tiep.
+        if (!form.isRecurringDaily()) {
+            sale.setStartAt(form.getStartAt());
+            sale.setEndAt(form.getEndAt());
+        }
         sale.setStatus(FlashSaleStatus.valueOf(form.getStatus()));
+        sale.setRecurringDaily(form.isRecurringDaily());
+        sale.setRecurringStartTime(form.getRecurringStartTime());
+        sale.setRecurringEndTime(form.getRecurringEndTime());
+        sale.setRecurringStartDate(form.getRecurringStartDate());
+        sale.setRecurringEndDate(form.getRecurringEndDate());
         if (form.getBannerUrl() != null && !form.getBannerUrl().isBlank()) {
             sale.setBannerUrl(form.getBannerUrl().trim());
         }
@@ -412,11 +551,26 @@ public class FlashSaleService {
         if (form.getName() == null || form.getName().isBlank()) {
             throw new IllegalArgumentException("Tên chương trình không được để trống");
         }
-        if (form.getStartAt() == null || form.getEndAt() == null) {
-            throw new IllegalArgumentException("Vui lòng chọn thời gian bắt đầu và kết thúc");
-        }
-        if (!form.getEndAt().isAfter(form.getStartAt())) {
-            throw new IllegalArgumentException("Thời gian kết thúc phải sau thời gian bắt đầu");
+        if (form.isRecurringDaily()) {
+            if (form.getRecurringStartDate() == null || form.getRecurringEndDate() == null) {
+                throw new IllegalArgumentException("Vui lòng chọn ngày bắt đầu và ngày kết thúc lặp lại hằng ngày");
+            }
+            if (form.getRecurringEndDate().isBefore(form.getRecurringStartDate())) {
+                throw new IllegalArgumentException("Ngày kết thúc phải từ ngày bắt đầu trở đi");
+            }
+            if (form.getRecurringStartTime() == null || form.getRecurringEndTime() == null) {
+                throw new IllegalArgumentException("Vui lòng chọn giờ bắt đầu và giờ kết thúc lặp lại hằng ngày");
+            }
+            if (form.getRecurringStartTime().equals(form.getRecurringEndTime())) {
+                throw new IllegalArgumentException("Giờ bắt đầu phải khác giờ kết thúc");
+            }
+        } else {
+            if (form.getStartAt() == null || form.getEndAt() == null) {
+                throw new IllegalArgumentException("Vui lòng chọn thời gian bắt đầu và kết thúc");
+            }
+            if (!form.getEndAt().isAfter(form.getStartAt())) {
+                throw new IllegalArgumentException("Thời gian kết thúc phải sau thời gian bắt đầu");
+            }
         }
         try {
             FlashSaleStatus.valueOf(form.getStatus());

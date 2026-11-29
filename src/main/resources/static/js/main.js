@@ -44,45 +44,103 @@ function toggleMobileSearch() {
   if (box) box.classList.toggle('d-none');
 }
 
-// Dem nguoc Flash Sale: doc muc tieu tu data-countdown-target (ISO local),
-// cap nhat tung giay; an o Ngay khi con duoi 24 gio.
+// Dem nguoc Flash Sale: moi khoi co data-countdown-target (ISO local) rieng,
+// cap nhat tung giay; an o Ngay khi con duoi 24 gio. Co bao nhieu chuong trinh
+// thi chay bay nhieu dong ho.
 function startFlashCountdown() {
-  var box = document.querySelector('[data-countdown-target]');
-  if (!box) return;
-  var target = new Date(box.getAttribute('data-countdown-target')).getTime();
-  if (isNaN(target)) return;
+  var boxes = document.querySelectorAll('[data-countdown-target]');
+  if (!boxes.length) return;
   var pad = function (n) { return String(n).padStart(2, '0'); };
-  var setText = function (id, value) {
-    var el = document.getElementById(id);
-    if (el) el.textContent = value;
-  };
-  var started = false;
-  var tick = function () {
-    var diff = Math.max(0, target - Date.now());
-    var days = Math.floor(diff / 86400000);
-    var hours = Math.floor((diff % 86400000) / 3600000);
-    var mins = Math.floor((diff % 3600000) / 60000);
-    var secs = Math.floor((diff % 60000) / 1000);
-    setText('cd-days', pad(days));
-    setText('cd-hours', pad(hours));
-    setText('cd-mins', pad(mins));
-    setText('cd-secs', pad(secs));
-    var daysBox = document.getElementById('cd-days-box');
-    if (daysBox) daysBox.style.display = days > 0 ? '' : 'none';
-    if (diff <= 0) {
-      clearInterval(timer);
-      if (started) setTimeout(function () { location.reload(); }, 1000);
-      return;
+  boxes.forEach(function (box) {
+    var target = new Date(box.getAttribute('data-countdown-target')).getTime();
+    if (isNaN(target)) return;
+    var daysEl = box.querySelector('.cd-days');
+    var hoursEl = box.querySelector('.cd-hours');
+    var minsEl = box.querySelector('.cd-mins');
+    var secsEl = box.querySelector('.cd-secs');
+    var daysBox = box.querySelector('.cd-days-box');
+    var started = false;
+    var tick = function () {
+      var diff = Math.max(0, target - Date.now());
+      var days = Math.floor(diff / 86400000);
+      var hours = Math.floor((diff % 86400000) / 3600000);
+      var mins = Math.floor((diff % 3600000) / 60000);
+      var secs = Math.floor((diff % 60000) / 1000);
+      if (daysEl) daysEl.textContent = pad(days);
+      if (hoursEl) hoursEl.textContent = pad(hours);
+      if (minsEl) minsEl.textContent = pad(mins);
+      if (secsEl) secsEl.textContent = pad(secs);
+      if (daysBox) daysBox.style.display = days > 0 ? '' : 'none';
+      if (diff <= 0) {
+        clearInterval(timer);
+        if (started) setTimeout(function () { location.reload(); }, 1000);
+        return;
+      }
+      started = true;
+    };
+    var timer = setInterval(tick, 1000);
+    tick();
+  });
+}
+
+// Nut truot slider Flash Sale: id slider va huong doc tu data-attribute
+// (id sinh theo tung chuong trinh nen khong viet cung trong onclick).
+function bindFlashSliderButtons() {
+  document.querySelectorAll('.slider-edge-btn[data-slider-id]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      scrollSlider(btn.getAttribute('data-slider-id'),
+          parseInt(btn.getAttribute('data-slider-dir'), 10));
+    });
+  });
+}
+
+// Xoa nhieu thong bao (trang Thong Bao cua khach): tick chon tung dong,
+// "Chon tat ca", hien thanh xoa khi co lua chon, bam Xoa thi hoi xac nhan
+// bang modal roi moi gui form.
+function bindNotifBulk() {
+  var form = document.getElementById('notifDeleteForm');
+  if (!form) return;
+  var bar = document.getElementById('notifBulkBar');
+  var countEl = document.getElementById('notifBulkCount');
+  var selectAll = document.getElementById('notifSelectAll');
+  var checks = form.querySelectorAll('.notif-check');
+  var update = function () {
+    var checked = form.querySelectorAll('.notif-check:checked');
+    if (countEl) countEl.textContent = checked.length;
+    if (bar) bar.hidden = checked.length === 0;
+    if (selectAll) {
+      selectAll.checked = checks.length > 0 && checked.length === checks.length;
+      selectAll.indeterminate = checked.length > 0 && checked.length < checks.length;
     }
-    started = true;
   };
-  var timer = setInterval(tick, 1000);
-  tick();
+  checks.forEach(function (c) { c.addEventListener('change', update); });
+  if (selectAll) {
+    selectAll.addEventListener('change', function () {
+      checks.forEach(function (c) { c.checked = selectAll.checked; });
+      update();
+    });
+  }
+  var deleteBtn = document.getElementById('notifDeleteBtn');
+  var modalEl = document.getElementById('notifDeleteModal');
+  if (deleteBtn && modalEl) {
+    deleteBtn.addEventListener('click', function () {
+      var n = form.querySelectorAll('.notif-check:checked').length;
+      if (!n) return;
+      var text = document.getElementById('notifDeleteText');
+      if (text) text.textContent = 'Xóa ' + n + ' thông báo đã chọn?';
+      new bootstrap.Modal(modalEl).show();
+    });
+  }
+  var confirmBtn = document.getElementById('notifDeleteConfirm');
+  if (confirmBtn) confirmBtn.addEventListener('click', function () { form.submit(); });
+  update();
 }
 
 document.addEventListener('DOMContentLoaded', function () {
   showLogoutModal();
   startFlashCountdown();
+  bindFlashSliderButtons();
+  bindNotifBulk();
   document.querySelectorAll('a.page-transition-link').forEach(function (link) {
     link.addEventListener('click', function (e) {
       const href = link.getAttribute('href');

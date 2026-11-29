@@ -6,11 +6,12 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import org.springframework.format.annotation.DateTimeFormat;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -26,11 +27,9 @@ public class FlashSaleForm {
 
     private String description;
 
-    @NotNull(message = "Thời gian bắt đầu không được để trống")
     @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm")
     private LocalDateTime startAt;
 
-    @NotNull(message = "Thời gian kết thúc không được để trống")
     @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm")
     private LocalDateTime endAt;
 
@@ -38,6 +37,22 @@ public class FlashSaleForm {
     private String status = "DRAFT";
 
     private String bannerUrl;
+
+    /** Tick khi chuong trinh lap lai hang ngay theo khung gio co dinh; khi do
+        startAt/endAt khong nhap tay ma he thong tu tinh lan chay gan nhat. */
+    private boolean recurringDaily = false;
+
+    @DateTimeFormat(pattern = "HH:mm")
+    private LocalTime recurringStartTime;
+
+    @DateTimeFormat(pattern = "HH:mm")
+    private LocalTime recurringEndTime;
+
+    @DateTimeFormat(pattern = "yyyy-MM-dd")
+    private LocalDate recurringStartDate;
+
+    @DateTimeFormat(pattern = "yyyy-MM-dd")
+    private LocalDate recurringEndDate;
 
     @Valid
     private List<ItemForm> items = new ArrayList<>();
@@ -104,6 +119,46 @@ public class FlashSaleForm {
 
     public void setBannerUrl(String bannerUrl) {
         this.bannerUrl = bannerUrl;
+    }
+
+    public boolean isRecurringDaily() {
+        return recurringDaily;
+    }
+
+    public void setRecurringDaily(boolean recurringDaily) {
+        this.recurringDaily = recurringDaily;
+    }
+
+    public LocalTime getRecurringStartTime() {
+        return recurringStartTime;
+    }
+
+    public void setRecurringStartTime(LocalTime recurringStartTime) {
+        this.recurringStartTime = recurringStartTime;
+    }
+
+    public LocalTime getRecurringEndTime() {
+        return recurringEndTime;
+    }
+
+    public void setRecurringEndTime(LocalTime recurringEndTime) {
+        this.recurringEndTime = recurringEndTime;
+    }
+
+    public LocalDate getRecurringStartDate() {
+        return recurringStartDate;
+    }
+
+    public void setRecurringStartDate(LocalDate recurringStartDate) {
+        this.recurringStartDate = recurringStartDate;
+    }
+
+    public LocalDate getRecurringEndDate() {
+        return recurringEndDate;
+    }
+
+    public void setRecurringEndDate(LocalDate recurringEndDate) {
+        this.recurringEndDate = recurringEndDate;
     }
 
     public List<ItemForm> getItems() {

@@ -84,9 +84,13 @@ public class ProductService {
         if (card == null || card.getVariant() == null || card.getVariant().getId() == null) {
             return card;
         }
+        // Lam moi theo priceMap hien tai (tuoi toi da 30 giay): the lay tu
+        // cache Redis co the giu gia flash cu (chuong trinh vua het) hoac
+        // thieu gia flash moi (chuong trinh vua bat dau). Khong co flash
+        // thi xoa gia hieu luc de ve gia cua bien the (gia sale rieng neu co).
         return flashSales.flashPrice(card.getVariant().getId())
                 .map(flash -> card.withEffectivePrice(flash.price()))
-                .orElse(card);
+                .orElseGet(() -> card.withEffectivePrice(null));
     }
 
     /** Trang danh gia cua 1 san pham, loc theo sao (rating null = tat ca). */
@@ -171,7 +175,7 @@ public class ProductService {
     public List<ProductCard> deals(int limit) {
         List<ProductCard> cached = productCache.getHomeList("deals", limit);
         if (cached != null) {
-            return cached;
+            return cached.stream().map(this::applyFlashPrice).toList();
         }
         List<ProductCard> result = inStockCards(products.findDeals(), limit);
         productCache.putHomeList("deals", limit, result);
@@ -181,7 +185,7 @@ public class ProductService {
     public List<ProductCard> newest(int limit) {
         List<ProductCard> cached = productCache.getHomeList("newest", limit);
         if (cached != null) {
-            return cached;
+            return cached.stream().map(this::applyFlashPrice).toList();
         }
         List<ProductCard> result = inStockCards(products.findByIsActiveTrueOrderByCreatedAtDesc(), limit);
         productCache.putHomeList("newest", limit, result);
@@ -206,7 +210,7 @@ public class ProductService {
     public List<ProductCard> bestSellers(int limit) {
         List<ProductCard> cached = productCache.getHomeList("best", limit);
         if (cached != null) {
-            return cached;
+            return cached.stream().map(this::applyFlashPrice).toList();
         }
         List<Product> best = orderDetails.findBestSellers();
         // Neu DB chua co don hang nao, best sellers se rong -> fallback ve san pham moi nhat
@@ -274,7 +278,8 @@ public class ProductService {
                 minRating, sort, onSaleOnly, page, safeSize);
         ProductCacheService.CachedPage cached = productCache.getSearchPage(key);
         if (cached != null) {
-            return new PageImpl<>(cached.items().stream().map(productCache::toCard).toList(),
+            return new PageImpl<>(cached.items().stream().map(productCache::toCard)
+                    .map(this::applyFlashPrice).toList(),
                     PageRequest.of(page, safeSize), cached.total());
         }
         List<ProductCard> all = search(q, brand, categoryIds, minPrice, maxPrice, minRating, sort, onSaleOnly);
@@ -323,7 +328,7 @@ public class ProductService {
     public Optional<ProductCard> detailCard(Integer productId) {
         ProductCard cached = productId == null ? null : productCache.getProduct(productId);
         if (cached != null) {
-            return Optional.of(cached);
+            return Optional.of(applyFlashPrice(cached));
         }
         Optional<ProductCard> result = products.findById(productId)
                 .filter(p -> Boolean.TRUE.equals(p.getIsActive()))

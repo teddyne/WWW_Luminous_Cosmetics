@@ -258,6 +258,14 @@ public class AuthService {
         if (email != null && !email.isBlank()) {
             user.setGoogleEmail(email);
         }
+        // Gmail lien ket lam email dang nhap neu tai khoan chua co email that
+        // (dang ky bang sdt: chi co email gia phone_<sdt>@luminous.vn, hoac
+        // email rong o du lieu cu). Chi ghi de khi Gmail nay chua la email
+        // dang nhap cua tai khoan khac (cot email unique).
+        if (email != null && !email.isBlank() && !user.hasRealEmail()
+                && users.findByEmail(email).map(o -> o.getId().equals(user.getId())).orElse(true)) {
+            user.setEmail(email);
+        }
         if ((user.getAvtUrl() == null || user.getAvtUrl().isBlank())
                 && pictureUrl != null && !pictureUrl.isBlank()) {
             user.setAvtUrl(pictureUrl);

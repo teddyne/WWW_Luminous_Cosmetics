@@ -11,6 +11,9 @@ public interface ProductRepository extends JpaRepository<Product, Integer>, JpaS
 
     List<Product> findByIsActiveTrueOrderByCreatedAtDesc();
 
+    @Query("SELECT DISTINCT p FROM Product p LEFT JOIN FETCH p.variants WHERE p.isActive = true ORDER BY p.createdAt DESC")
+    List<Product> findActiveWithVariantsOrderByCreatedAtDesc();
+
     List<Product> findByIsActiveTrueAndCategoryIdOrderByCreatedAtDesc(Integer categoryId);
 
     List<Product> findAllByOrderByNameAsc();

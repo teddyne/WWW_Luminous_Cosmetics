@@ -1,8 +1,7 @@
 package com.luminous.controller.home;
 
-import com.luminous.dto.FlashSaleCard;
+import com.luminous.dto.FlashSaleSection;
 import com.luminous.dto.ProductCard;
-import com.luminous.model.FlashSale;
 import com.luminous.model.enums.CategoryStatus;
 import com.luminous.repository.category.CategoryRepository;
 import com.luminous.service.flashsale.FlashSaleCardBuilder;
@@ -12,9 +11,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -73,16 +70,9 @@ public class HomeController {
         model.addAttribute("dealProducts", deals);
         model.addAttribute("newProducts", newest);
         model.addAttribute("bestProducts", best);
-        Optional<FlashSale> flashSale = flashSales.showcaseSale();
-        model.addAttribute("flashSale", flashSale.orElse(null));
-        List<FlashSaleCard> flashCards = flashSale.map(flashCardBuilder::build).orElse(List.of());
-        model.addAttribute("flashCards", flashCards);
-        if (flashSale.isPresent()) {
-            LocalDateTime now = LocalDateTime.now();
-            boolean live = flashSale.get().isLive(now);
-            model.addAttribute("countdownTarget", live ? flashSale.get().getEndAt() : flashSale.get().getStartAt());
-            model.addAttribute("countdownLabel", live ? "Kết thúc sau" : "Bắt đầu sau");
-        }
+        List<FlashSaleSection> flashSections =
+                flashCardBuilder.buildSections(flashSales.showcaseSales());
+        model.addAttribute("flashSections", flashSections);
         // So lieu that cho khoi "Ve chung toi" tren trang chu.
         List<ProductCard> allCards = productService.allActiveCards();
         double avgRating = allCards.stream()

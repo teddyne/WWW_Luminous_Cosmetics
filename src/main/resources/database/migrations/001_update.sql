@@ -90,3 +90,10 @@ CREATE TABLE IF NOT EXISTS ReturnRequestMedia (
 );
 ALTER TABLE Notification MODIFY userID INT NULL;
 ALTER TABLE Notification ADD COLUMN scope VARCHAR(20) NOT NULL DEFAULT 'USER';
+ALTER TABLE FlashSale
+    ADD COLUMN recurringDaily TINYINT(1) NOT NULL DEFAULT 0,
+    ADD COLUMN recurringStartTime TIME NULL,
+    ADD COLUMN recurringEndTime TIME NULL;
+ALTER TABLE FlashSale
+    ADD COLUMN recurringStartDate DATE NULL,
+    ADD COLUMN recurringEndDate DATE NULL;

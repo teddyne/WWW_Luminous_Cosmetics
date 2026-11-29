@@ -1,147 +1,91 @@
-# LUMINOUS — Website bán mỹ phẩm
+# Kiểm thử phi chức năng Luminous — k6 + VisualVM
 
-Đồ án nhóm môn WWW — website bán mỹ phẩm xây bằng Spring Boot + Thymeleaf + MariaDB.
+Bộ này test hiệu năng và bộ nhớ **không cần Spring Boot Actuator, không sửa code backend**.
+Kết quả để sau này đưa lên Grafana (giai đoạn sau) thì chạy k6 kèm `--out json=...`
+như các lệnh dưới — file JSON giữ lại làm đầu vào cho Grafana.
 
-- **Demo:** https://luminous-shop.onrender.com
-- **Công nghệ:** Java 21, Spring Boot 4.1.1, Thymeleaf, Spring Data JPA, MariaDB (local) / TiDB Cloud (deploy), Render
+## 0. Bộ này gồm gì
 
-## 1. Cấu trúc thư mục
-
-```
-src/main/java/com/luminous/
-├── controller/            # điều khiển request, trả về tên template
-│   ├── admin/             # trang quản trị: Admin*Controller (10 class)
-│   ├── auth/              # đăng nhập, đăng ký, captcha
-│   ├── home/              # trang chủ
-│   ├── menu/              # trang menu
-│   ├── product/           # trang sản phẩm của shop
-│   ├── shop/              # trang phụ của shop
-│   └── skinquiz/          # trắc nghiệm da, chu trình
-├── service/               # xử lý nghiệp vụ, gọi repository
-│   ├── admin/             # Admin*Service (7 class)
-│   ├── auth/              # đăng nhập, captcha
-│   ├── product/           # sản phẩm của shop
-│   ├── skinquiz/          # trắc nghiệm da, chu trình
-│   ├── FileStorageService # lưu file ảnh (dùng chung, để ở package cha)
-│   └── ProductImage       # đường dẫn ảnh sản phẩm (dùng chung)
-├── repository/            # truy vấn database (JPA)
-│   ├── category/          # loại sản phẩm
-│   ├── order/             # đơn hàng, chi tiết đơn, thanh toán, tích điểm
-│   ├── product/           # sản phẩm, biến thể, ảnh sản phẩm
-│   ├── review/            # đánh giá
-│   ├── skinquiz/          # kết quả trắc nghiệm, chu trình
-│   ├── voucher/           # khuyến mãi và phạm vi áp dụng
-│   ├── UserRepository     # tài khoản (dùng chung, để ở package cha)
-│   └── RoleRepository     # vai trò (dùng chung, để ở package cha)
-├── model/                 # entity JPA + enum
-│   ├── Orders, User, Product, Category, Voucher, Payment, ...
-│   └── enums/
-│       └── CategoryStatus, DiscountType, OrderStatus, SalesChannel,
-│           PaymentMethod, PaymentStatus, VoucherScope, VoucherApplicableScope...
-├── dto/                   # form nhận dữ liệu và dòng hiển thị
-├── config/                # cấu hình web, bảo mật, định dạng
-└── security/              # đăng nhập, phân quyền
-
-src/main/resources/
-├── templates/
-│   ├── admin/             # giao diện trang quản trị
-│   ├── homepage/          # giao diện trang chủ (template home.html)
-│   └── ...                # giao diện các trang shop khác
-├── static/
-│   ├── css/               # admin.css, style.css
-│   ├── js/                # admin.js
-│   └── images/products/   # ảnh sản phẩm, chia theo thư mục tên loại
-├── database/
-│   ├── migrations/        # 003_admin.sql ... 008_order_walkin.sql
-│   └── seed_orders_reviews.sql  # dữ liệu đơn hàng, đánh giá mẫu (chạy 1 lần)
-└── bill/                  # hóa đơn đã lưu, dạng bill/<mã đơn>.html
-```
-
-## 2. Quy định
-
-### 2.1. Đặt class đúng thư mục
-
-- Class có tên chứa `Admin` thì để trong thư mục `admin/` của tầng đó.
-- Class khác để trong thư mục theo tên tính năng (ví dụ `product/`, `skinquiz/`).
-- Class dùng chung cho nhiều tính năng thì để ở package cha.
-- `dto/`, `model/`, `security/`, `config/` giữ nguyên, không chia thư mục con.
-- Khi đổi thư mục của class thì xóa file ở đường dẫn cũ, nếu không sẽ trùng bean.
-
-### 2.2. Enum
-
-- Enum nằm trong `model/`, không tạo thư mục `enums/` riêng.
-- Enum lưu xuống database dạng chuỗi (`@Enumerated(EnumType.STRING)`), đổi enum không cần migration.
-- Form và tham số request giữ kiểu chuỗi, service chuyển sang enum bằng hàm `from()` và dùng giá trị mặc định khi chuỗi không hợp lệ (không trả lỗi 400).
-
-### 2.3. Database
-
-- Mọi thay đổi cột, bảng đều viết thành file migration mới trong `database/migrations/`, đặt tên số tiếp theo (ví dụ `009_...`), chạy theo thứ tự, mỗi file chỉ chạy một lần.
-- Không sửa các migration đã chạy.
-- Entity phải khớp database vì `ddl-auto=validate`.
-
-### 2.4. Tiền tệ
-
-- Hiển thị tiền bằng `Vnd.format()`.
-- Ô nhập tiền dùng class `money-input` (kiểu text, không đặt min/step).
-
-### 2.5. Bảo mật form
-
-- Mọi form POST đều có token CSRF, viết kèm `th:if="${_csrf != null}"`.
-
-### 2.6. Ảnh sản phẩm
-
-- Lưu vào `static/products/<slug-loại>/<id>/images/` (tên thư mục là dạng slug của tên loại hiện tại).
-- Đổi tên loại không dời thư mục cũ, xóa loại không xóa thư mục.
-- Ảnh tối đa 5MB, chỉ nhận jpg / jpeg / png / webp / gif.
-
-### 2.7. Đơn hàng
-
-- Trạng thái chỉ chuyển theo luồng: `PENDING → CONFIRMED → SHIPPING → DELIVERED → COMPLETED`.
-- Đơn hủy (`CANCELLED`) phải có lý do và có thể mở lại thành `PENDING`.
-- Doanh thu chỉ tính đơn `COMPLETED`.
-- Đơn hoàn thành cộng 1 điểm cho mỗi 1.000đ, cộng đúng một lần.
-- Đơn khách vãng lai lưu `userID = NULL`, không tạo tài khoản, không tích điểm.
-
-### 2.8. Hóa đơn
-
-- Nút **Lưu hóa đơn** ghi file `bill/<mã đơn>.html` vào thư mục gốc project (lưu lại thì ghi đè).
-- In hóa đơn dùng hết chiều rộng trang.
-
-### 2.9. Giao file
-
-- Chỉ gửi file đã thay đổi.
-- Khi giao lại file trùng tên với project thì giữ nguyên mọi hàm và logic cũ, chỉ thêm mới.
-- Không ghi đè bản gốc, chỉ sửa đúng chỗ đã gọi tên.
-
-### 2.10. Code
-
-- Code ngắn gọn, dễ đọc, dễ hiểu.
-
-## 3. Thanh toán
-
-### 3.1. Tài khoản thẻ VNPay sandbox để test thanh toán
-
-| | |
+| File | Dùng để làm gì |
 | --- | --- |
-| Số thẻ | 9704198526191432198 |
-| Tên chủ thẻ | NGUYEN VAN A |
-| Ngày phát hành | 07/15 |
-| OTP | 123456 |
+| `k6-load.js` | Load Test: 50 VU, chỉ đọc (trang chủ, /products, chi tiết SP, tìm kiếm). Ngưỡng: p95 < 2s, lỗi < 1%. |
+| `k6-stress.js` | Stress Test: leo dần 50 → 100 → 200 VU, chỉ đọc. Không chấm đạt/không đạt theo p95, chỉ ghi p95 ở từng mốc để tìm điểm gãy. Ngưỡng duy nhất: lỗi < 5%. |
+| `k6-stress-extended.js` | Stress Test mở rộng: leo dần 50 → 100 → 200 → 300 → 500 → 1000 VU, chỉ đọc. Tìm điểm gãy thật của hệ thống. Ngưỡng duy nhất: lỗi < 5%. |
+| `k6-checkout.js` | Test đặt hàng (bản cũ): tối đa 20 VU dùng chung 1 tài khoản `giahan@gmail.com`, mỗi VU 1 sản phẩm khác nhau, thanh toán COD. Ngưỡng: đặt hàng p95 < 3s, cả 20 đơn đều thành công. |
+| `k6-checkout-20-accounts.js` | Test đặt hàng (bản mới theo góp ý giảng viên): 20 VU, mỗi VU 1 tài khoản riêng (18 tài khoản khách thật có sẵn trong DB + 2 tài khoản bổ sung `test21@luminous.test`, `test22@luminous.test`), session/giỏ hàng riêng, mỗi VU 1 sản phẩm khác nhau, thanh toán COD. Ngưỡng: đặt hàng p95 < 3s, cả 20 đơn đều thành công. |
+| `seed-them-2-tai-khoan.sql` | Tạo 2 tài khoản bổ sung (`test21@luminous.test`, `test22@luminous.test`) + 1 địa chỉ giao hàng mặc định cho mỗi tài khoản (18 tài khoản khách kia đã có sẵn trong DB). Chạy 1 lần trước khi chạy `k6-checkout-20-accounts.js`. Chạy lại không lỗi, không tạo trùng. |
+| `kiem-tra-don-hang.sql` | Kiểm tra đơn hàng sau test 20 tài khoản: mỗi tài khoản đúng 1 đơn, chi tiết đúng SP/số lượng/giá, kho không âm, không đơn trùng, tổng tiền khớp. |
 
-### 3.2. Khóa và cấu hình
+**Quy tắc khi chạy test: mỗi lần chỉ chạy 1 test.** Chạy chồng 2 test sẽ
+làm sai số liệu (đã gặp: stress + checkout chạy chồng nhau làm bước đặt
+hàng chậm tới 30 giây). Trước khi chạy test mới, kiểm tra không còn test
+nào đang chạy:
 
-- VNPay sandbox: `vnpay.tmn-code` + `vnpay.hash-secret` trong `application.properties` (đăng ký tại https://pay.vnpaytest.vn/dev-registration).
-- MoMo sandbox: 3 khóa (partner code, access key, secret key) + return-url/ipn-url trong `application.properties`.
-- VietQR: cấu hình tài khoản nhận tiền trong trang Cài đặt > Thanh toán (ngân hàng + số tài khoản + tên chủ tài khoản).
+```bash
+pgrep -fl k6
+```
+## 1. Chuẩn bị (làm 1 lần)
 
-### 3.3. Cách test từng phương thức
+**Cài k6** (Mac, dùng Homebrew):
 
-- COD: đặt hàng bình thường, không cần gì thêm.
-- VNPay: chọn VNPay khi thanh toán, dùng thẻ test NCB 9704198526191432198, NGUYEN VAN A, 07/15, OTP 123456. Không quét mã QR VNPay sandbox bằng app ngân hàng thật — bấm xác nhận sẽ trừ tiền thật.
-- VietQR: chọn chuyển khoản, quét mã bằng app ngân hàng, chuyển đúng số tiền, nội dung là mã đơn; bấm "Tôi đã chuyển khoản"; admin vào chi tiết đơn bấm "Xác nhận đã nhận tiền" sau khi thấy tiền vào tài khoản.
-- MoMo: chọn Ví MoMo, trang MoMo hiện mã QR. Thanh toán thẻ trên sandbox hiện bị chặn (nhà phát hành sandbox từ chối cả 3 thẻ test, lỗi 1002) và không tải được app MoMo Test. Để kiểm chứng luồng MoMo phía shop, dùng tool IPN giả lập `MomoIpnGiaLap.java`: `java MomoIpnGiaLap.java <mã đơn> <tổng tiền>` - đơn sẽ chuyển sang "Đã thanh toán".
+```bash
+brew install k6
+k6 version
+```
 
-### 3.4. Lưu ý chung
+**Cài VisualVM** (Mac):
 
-- Tự hủy đơn chưa trả: VNPay/MoMo 30 phút, VietQR 24 giờ, COD không tự hủy.
-- Kho trừ ngay khi tạo đơn; hủy đơn hoàn lại kho, điểm và lượt voucher.
+```bash
+brew install --cask visualvm
+```
+
+Nếu brew báo không có cask thì tải trực tiếp ở https://visualvm.github.io/download.html,
+giải nén rồi mở file `visualvm` trong thư mục `bin`.
+
+   ```bash
+   mysql -h 127.0.0.1 -P 3307 -u root LUMINOUS_DB < seed-them-2-tai-khoan.sql
+   ```
+
+   Kiểm tra đã tạo đủ chưa (phải ra 2):
+
+   ```bash
+   mysql -h 127.0.0.1 -P 3307 -u root LUMINOUS_DB -e "SELECT COUNT(*) FROM \`User\` WHERE email IN ('test21@luminous.test','test22@luminous.test');"
+   ```
+
+## 2. Load Test — 50 VU
+
+```bash
+cd testNonFunction
+BASE_URL=http://localhost:8080 k6 run --out web-dashboard --out json=ket-qua-load.json k6-load.js
+```
+
+## 3. Stress Test — 50 → 100 → 200 VU
+
+```bash
+BASE_URL=http://localhost:8080 k6 run --out web-dashboard --out json=ket-qua-stress.json k6-stress.js
+```
+
+## 3.1. Stress Test mở rộng — 50 → 100 → 200 → 300 → 500 → 1000 VU
+
+```bash
+BASE_URL=http://localhost:8080 k6 run --out web-dashboard --out json=ket-qua-stress-mo-rong.json k6-stress-extended.js
+```
+
+## 4. Test đặt hàng — tối đa 20 VU, mỗi VU 1 đơn
+
+```bash
+# Dem so don truoc khi chay
+mysql -h 127.0.0.1 -P 3307 -u root LUMINOUS_DB -e "SELECT COUNT(*) FROM Orders;"
+
+TEST_PASSWORD='Luminous@123' BASE_URL=http://localhost:8080 k6 run --out web-dashboard --out json=ket-qua-checkout.json k6-checkout.js
+```
+
+## 4.1. Test đặt hàng 20 tài khoản riêng — 20 VU, mỗi VU 1 đơn
+
+
+```bash
+# Chay file seed truoc (chi can chay 1 lan, xem muc 1 buoc 6). Dem so don truoc khi chay:
+mysql -h 127.0.0.1 -P 3307 -u root LUMINOUS_DB -e "SELECT COUNT(*) FROM Orders;"
+
+TEST_PASSWORD='Luminous@123' BASE_URL=http://localhost:8080 k6 run --out web-dashboard --out json=ket-qua-checkout-20acc.json k6-checkout-20-accounts.js
+```

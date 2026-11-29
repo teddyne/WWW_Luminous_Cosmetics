@@ -27,4 +27,10 @@ public interface NotificationRepository extends JpaRepository<Notification, Inte
     @Modifying
     @Query("UPDATE Notification n SET n.isRead = true WHERE n.scope = :scope AND n.isRead = false")
     int markAllReadByScope(@Param("scope") String scope);
+
+    /** Xoa nhieu thong bao ca nhan, chi xoa dung thong bao cua tai khoan do. */
+    long deleteByIdInAndUserId(List<Integer> ids, Integer userId);
+
+    /** Xoa nhieu su kien chung cua shop, chi xoa dong scope ADMIN. */
+    long deleteByIdInAndScope(List<Integer> ids, String scope);
 }

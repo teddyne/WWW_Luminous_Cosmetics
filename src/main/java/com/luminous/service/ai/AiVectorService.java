@@ -144,7 +144,7 @@ public class AiVectorService {
 
     private List<DocInput> collectDocuments() {
         List<DocInput> docs = new ArrayList<>();
-        for (Product product : productRepository.findByIsActiveTrueOrderByCreatedAtDesc()) {
+        for (Product product : productRepository.findActiveWithVariantsOrderByCreatedAtDesc()) {
             docs.add(new DocInput("product:" + product.getId(), "PRODUCT", product.getId(), productText(product)));
         }
         for (AiPolicyDocuments.PolicyDoc policy : policies.all()) {

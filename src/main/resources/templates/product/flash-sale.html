@@ -5,33 +5,35 @@
 <div th:replace="~{layout/header :: header}"></div>
 
 <main class="container py-5">
-  <th:block th:if="${sale != null}">
+  <th:block th:if="${!#lists.isEmpty(sections)}">
+  <th:block th:each="section : ${sections}">
     <div class="flash-header mb-4">
       <div class="flash-header-title">
         <i class="bi bi-lightning-charge-fill"></i>
         <h2 class="mb-0">Đại tiệc ưu đãi</h2>
-        <span class="flash-sale-name" th:text="${sale.name}">Flash Sale</span>
+        <span class="flash-sale-name" th:text="${section.sale.name}">Flash Sale</span>
       </div>
-      <div class="flash-countdown" th:if="${countdownTarget != null}"
-           th:attr="data-countdown-target=${#temporals.format(countdownTarget, 'yyyy-MM-dd''T''HH:mm:ss')}">
-        <span class="flash-countdown-label" th:text="${countdownLabel}">Kết thúc sau</span>
-        <span class="flash-countdown-box" id="cd-days-box"><span id="cd-days">00</span><small>Ngày</small></span>
+      <div class="flash-countdown" th:if="${section.countdownTarget != null}"
+           th:attr="data-countdown-target=${#temporals.format(section.countdownTarget, 'yyyy-MM-dd''T''HH:mm:ss')}">
+        <span class="flash-countdown-label" th:text="${section.countdownLabel}">Kết thúc sau</span>
+        <span class="flash-countdown-box cd-days-box"><span class="cd-days">00</span><small>Ngày</small></span>
         <span class="flash-countdown-sep">:</span>
-        <span class="flash-countdown-box"><span id="cd-hours">00</span><small>Giờ</small></span>
+        <span class="flash-countdown-box"><span class="cd-hours">00</span><small>Giờ</small></span>
         <span class="flash-countdown-sep">:</span>
-        <span class="flash-countdown-box"><span id="cd-mins">00</span><small>Phút</small></span>
+        <span class="flash-countdown-box"><span class="cd-mins">00</span><small>Phút</small></span>
         <span class="flash-countdown-sep">:</span>
-        <span class="flash-countdown-box"><span id="cd-secs">00</span><small>Giây</small></span>
+        <span class="flash-countdown-box"><span class="cd-secs">00</span><small>Giây</small></span>
       </div>
     </div>
-    <img th:if="${sale.bannerUrl != null}" th:src="${sale.bannerUrl}" class="flash-banner" th:alt="${sale.name}"/>
-    <p th:if="${sale.description != null}" class="flash-description" th:text="${sale.description}"></p>
+    <img th:if="${section.sale.bannerUrl != null}" th:src="${section.sale.bannerUrl}" class="flash-banner" th:alt="${section.sale.name}"/>
+    <p th:if="${section.sale.description != null}" class="flash-description" th:text="${section.sale.description}"></p>
     <div class="flash-grid">
-      <th:block th:each="item : ${flashCards}"><div th:replace="~{layout/header :: flashCard(${item})}"></div></th:block>
+      <th:block th:each="item : ${section.cards}"><div th:replace="~{layout/header :: flashCard(${item})}"></div></th:block>
     </div>
-    <p th:if="${#lists.isEmpty(flashCards)}" class="text-muted text-center py-5">Chương trình chưa có sản phẩm nào.</p>
+    <p th:if="${#lists.isEmpty(section.cards)}" class="text-muted text-center py-5">Chương trình chưa có sản phẩm nào.</p>
   </th:block>
-  <th:block th:unless="${sale != null}">
+  </th:block>
+  <th:block th:if="${#lists.isEmpty(sections)}">
     <div class="text-center py-5">
       <div class="mb-3" style="font-size:48px;color:var(--lum-muted)"><i class="bi bi-lightning-charge"></i></div>
       <h2 class="fw-bold mb-2">Hiện chưa có chương trình Flash Sale nào</h2>

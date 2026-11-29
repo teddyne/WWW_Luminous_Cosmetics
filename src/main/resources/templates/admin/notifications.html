@@ -21,29 +21,45 @@
         <div th:if="${#lists.isEmpty(notificationList)}" class="text-center text-muted py-4">
           Chưa có thông báo nào.
         </div>
-        <div class="notif-list">
-          <a th:each="n : ${notificationList}"
-             th:href="@{/admin/notifications/{id}/open(id=${n.id})}"
-             class="notif-item text-decoration-none"
-             th:classappend="${!n.isRead} ? ' unread'">
-            <span class="notif-icon" th:switch="${n.type}">
-              <i th:case="'RETURN'" class="bi bi-arrow-counterclockwise"></i>
-              <i th:case="'POINTS'" class="bi bi-coin"></i>
-              <i th:case="'REVIEW'" class="bi bi-star"></i>
-              <i th:case="*" class="bi bi-bag"></i>
-            </span>
-            <span class="notif-body">
-              <strong th:text="${n.title}">Tiêu đề</strong>
-              <span class="notif-message" th:if="${n.message != null}" th:text="${n.message}">Nội dung</span>
-              <small class="text-muted" th:text="${#temporals.format(n.createdAt, 'dd/MM/yyyy HH:mm')}">thời gian</small>
-            </span>
-            <span class="notif-dot" th:if="${!n.isRead}" title="Chưa đọc"></span>
-          </a>
+        <div th:unless="${#lists.isEmpty(notificationList)}">
+          <div class="notif-toolbar">
+            <label class="notif-select-all">
+              <input type="checkbox" class="form-check-input select-all" title="Chọn tất cả trên trang"/> Chọn tất cả
+            </label>
+            <div class="bulk-bar" id="bulkBar" data-bulk-url="/admin/notifications/bulk"
+                 data-confirm-text="Xóa {n} thông báo đã chọn?" hidden>
+              <span>Đã chọn <strong id="bulkCount">0</strong> thông báo</span>
+              <button type="button" class="btn btn-sm btn-danger rounded-pill" onclick="confirmBulkDelete()">Xóa đã chọn</button>
+            </div>
+          </div>
+          <div class="notif-list">
+            <div th:each="n : ${notificationList}" class="notif-row"
+                 th:classappend="${!n.isRead} ? ' unread'">
+              <input type="checkbox" class="form-check-input row-check notif-check" th:value="${n.id}"
+                     title="Chọn thông báo này"/>
+              <a th:href="@{/admin/notifications/{id}/open(id=${n.id})}"
+                 class="notif-item text-decoration-none">
+                <span class="notif-icon" th:switch="${n.type}">
+                  <i th:case="'RETURN'" class="bi bi-arrow-counterclockwise"></i>
+                  <i th:case="'POINTS'" class="bi bi-coin"></i>
+                  <i th:case="'REVIEW'" class="bi bi-star"></i>
+                  <i th:case="*" class="bi bi-bag"></i>
+                </span>
+                <span class="notif-body">
+                  <strong th:text="${n.title}">Tiêu đề</strong>
+                  <span class="notif-message" th:if="${n.message != null}" th:text="${n.message}">Nội dung</span>
+                  <small class="text-muted" th:text="${#temporals.format(n.createdAt, 'dd/MM/yyyy HH:mm')}">thời gian</small>
+                </span>
+                <span class="notif-dot" th:if="${!n.isRead}" title="Chưa đọc"></span>
+              </a>
+            </div>
+          </div>
         </div>
       </div>
     </div>
   </main>
 </div>
+<div th:replace="~{admin/fragments :: confirmModal}"></div>
 <div th:replace="~{admin/fragments :: scripts}"></div>
 </body>
 </html>

@@ -15,7 +15,9 @@ import jakarta.persistence.Version;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -49,6 +51,23 @@ public class FlashSale {
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 20)
     private FlashSaleStatus status = FlashSaleStatus.DRAFT;
+
+    @Column(name = "recurringDaily", nullable = false)
+    private boolean recurringDaily = false;
+
+    @Column(name = "recurringStartTime")
+    private LocalTime recurringStartTime;
+
+    @Column(name = "recurringEndTime")
+    private LocalTime recurringEndTime;
+
+    /** Ngay bat dau / ngay ket thuc cua chuoi lap lai hang ngay (bao gom ca 2
+        ngay): chi truot khung gio trong khoang nay, qua ngay ket thuc thi dung. */
+    @Column(name = "recurringStartDate")
+    private LocalDate recurringStartDate;
+
+    @Column(name = "recurringEndDate")
+    private LocalDate recurringEndDate;
 
     @Column(name = "createdAt", nullable = false, updatable = false)
     private LocalDateTime createdAt;

@@ -6,6 +6,7 @@ import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.interceptor.TransactionAspectSupport;
 import java.util.Optional;
 
 /**
@@ -35,10 +36,17 @@ public class IdempotencyService {
             return false;
         }
         try {
-            keys.save(new IdempotencyKey(key, userId, orderCode));
+            // Ghi ngay (flush) de loi trung khoa/ma bi bat o day: neu chi
+            // save thi INSERT doi den luc commit moi chay, nam ngoai
+            // try-catch nen loi se nem thang ra ngoai thanh 500.
+            keys.saveAndFlush(new IdempotencyKey(key, userId, orderCode));
             return true;
         } catch (DataIntegrityViolationException e) {
-            return false; // Request khac vua chen truoc trong tich tac.
+            // Request khac vua chen truoc trong tich tac (trung khoa hoac
+            // trung ma don). Danh dau rollback de transaction rieng nay
+            // huy lang le, khong nem loi ra ngoai; ben goi se tu xu ly.
+            TransactionAspectSupport.currentTransactionStatus().setRollbackOnly();
+            return false;
         }
     }
 

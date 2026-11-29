@@ -127,7 +127,7 @@
                 <i class="bi bi-envelope"></i>
                 <div class="profile-row-label">
                   <small>Email</small>
-                  <strong th:text="${user.email}">email</strong>
+                  <strong th:text="${user.hasRealEmail() ? user.email : 'Chưa cập nhật'}">email</strong>
                 </div>
               </div>
               <div class="profile-row">
@@ -168,7 +168,6 @@
                   </form>
                 </div>
               </div>
-              <p th:if="${user.googleLinked and user.provider == 'GOOGLE'}" class="text-muted small mb-0 mt-2">Tài khoản tạo bằng Google nên luôn giữ liên kết này.</p>
             </section>
           </div>
         </div>

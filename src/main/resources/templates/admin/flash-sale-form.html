@@ -50,7 +50,36 @@
 
           <div class="form-card mb-3">
             <h2><span class="step-num">2</span> Khung thời gian</h2>
-            <div class="row g-3">
+            <div class="form-check mb-3">
+              <input type="checkbox" id="saleRecurring" class="form-check-input" th:field="*{recurringDaily}"/>
+              <label class="form-check-label" for="saleRecurring">Lặp lại hằng ngày theo khung giờ cố định</label>
+            </div>
+            <div class="row g-3" id="saleRecurringTimes" th:classappend="${flashSaleForm.recurringDaily} ? '' : ' d-none'">
+              <div class="col-md-6">
+                <label class="form-label" for="saleRecurringStartDate">Ngày bắt đầu</label>
+                <input type="date" id="saleRecurringStartDate" class="form-control" th:field="*{recurringStartDate}"/>
+                <div class="text-danger small mt-1" th:if="${#fields.hasErrors('recurringStartDate')}" th:errors="*{recurringStartDate}"></div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="saleRecurringEndDate">Ngày kết thúc</label>
+                <input type="date" id="saleRecurringEndDate" class="form-control" th:field="*{recurringEndDate}"/>
+                <div class="text-danger small mt-1" th:if="${#fields.hasErrors('recurringEndDate')}" th:errors="*{recurringEndDate}"></div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="saleRecurringStart">Giờ bắt đầu mỗi ngày</label>
+                <input type="time" id="saleRecurringStart" class="form-control" th:field="*{recurringStartTime}"/>
+                <div class="text-danger small mt-1" th:if="${#fields.hasErrors('recurringStartTime')}" th:errors="*{recurringStartTime}"></div>
+              </div>
+              <div class="col-md-6">
+                <label class="form-label" for="saleRecurringEnd">Giờ kết thúc mỗi ngày</label>
+                <input type="time" id="saleRecurringEnd" class="form-control" th:field="*{recurringEndTime}"/>
+                <div class="text-danger small mt-1" th:if="${#fields.hasErrors('recurringEndTime')}" th:errors="*{recurringEndTime}"></div>
+              </div>
+              <div class="col-12">
+                <div class="form-text">Chương trình tự chạy lại vào khung giờ này mỗi ngày, từ ngày bắt đầu đến ngày kết thúc. Số lượng khuyến mãi và giới hạn mua của mỗi khách tính lại từ đầu mỗi ngày.</div>
+              </div>
+            </div>
+            <div class="row g-3" id="saleFixedTimes" th:classappend="${flashSaleForm.recurringDaily} ? ' d-none' : ''">
               <div class="col-md-6">
                 <label class="form-label" for="saleStart">Bắt đầu</label>
                 <input type="datetime-local" id="saleStart" class="form-control" th:field="*{startAt}" required/>
