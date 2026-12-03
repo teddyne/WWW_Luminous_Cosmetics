@@ -76,7 +76,7 @@
                 <button type="button" class="btn btn-lum btn-sm" data-bs-toggle="modal" th:attr="data-bs-target='#detailModal-' + ${step.stepIndex}">Xem chi tiết</button>
                 <form th:action="@{/cart/add}" method="post" class="m-0">
                   <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
-                  <input type="hidden" name="variantId" th:value="${step.card.variant.id}"/>
+                  <input type="hidden" name="variantId" th:value="${step.card.variantId}"/>
                   <input type="hidden" name="quantity" value="1"/>
                   <button type="submit" class="btn btn-outline-lum btn-sm">Thêm vào giỏ</button>
                 </form>
@@ -113,7 +113,7 @@
                 <button type="button" class="btn btn-lum btn-sm" data-bs-toggle="modal" th:attr="data-bs-target='#detailModal-' + ${step.stepIndex}">Xem chi tiết</button>
                 <form th:action="@{/cart/add}" method="post" class="m-0">
                   <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
-                  <input type="hidden" name="variantId" th:value="${step.card.variant.id}"/>
+                  <input type="hidden" name="variantId" th:value="${step.card.variantId}"/>
                   <input type="hidden" name="quantity" value="1"/>
                   <button type="submit" class="btn btn-outline-lum btn-sm">Thêm vào giỏ</button>
                 </form>
@@ -157,9 +157,9 @@
                 <span class="text-muted small"> · Phù hợp với: <span th:text="${step.suitableText}">—</span></span>
               </p>
               <h3 class="h6 fw-bold mt-3">Công dụng</h3>
-              <div class="routine-desc" th:utext="${step.card.product.description}">Mô tả</div>
+              <div class="routine-desc" th:utext="${step.card.description}">Mô tả</div>
               <h3 class="h6 fw-bold">Thành phần chính</h3>
-              <p th:text="${step.card.variant.ingredients}">Thành phần</p>
+              <p th:text="${step.card.ingredients}">Thành phần</p>
               <h3 class="h6 fw-bold">Cách dùng trong chu trình</h3>
               <p th:text="${step.usage}">Cách dùng</p>
             </div>
@@ -182,7 +182,7 @@
               <form th:action="@{/my-routine/swap}" method="post" class="m-0">
                 <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
                 <input type="hidden" name="stepIndex" th:value="${step.stepIndex}"/>
-                <input type="hidden" name="variantId" th:value="${alt.variant.id}"/>
+                <input type="hidden" name="variantId" th:value="${alt.variantId}"/>
                 <button class="btn btn-outline-lum btn-sm" type="submit">Đổi</button>
               </form>
             </div>
@@ -191,7 +191,7 @@
         <div class="modal-footer">
           <form th:action="@{/cart/add}" method="post" class="m-0">
             <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
-            <input type="hidden" name="variantId" th:value="${step.card.variant.id}"/>
+            <input type="hidden" name="variantId" th:value="${step.card.variantId}"/>
             <input type="hidden" name="quantity" value="1"/>
             <button type="submit" class="btn btn-lum">Thêm vào giỏ</button>
           </form>

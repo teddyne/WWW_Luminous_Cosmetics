@@ -54,7 +54,7 @@ public class CategoryApiController {
                 .orElseThrow(() -> new NoSuchElementException("Không tìm thấy danh mục."));
         var result = productService
                 .searchPage(null, null, List.of(id), null, null, null, null, false, page, size)
-                .map(card -> ProductResponse.from(card, productService.activeVariantCards(card.getProduct().getId())));
+                .map(card -> ProductResponse.from(card, productService.activeVariantCards(card.productId())));
         return ResponseEntity.ok(PageResponse.of(result));
     }
 }

@@ -5,25 +5,32 @@ import com.luminous.dto.OrderLineItem;
 import com.luminous.dto.OrderRow;
 import com.luminous.dto.Vnd;
 import com.luminous.model.OrderDetail;
+import com.luminous.model.OrderEditHistory;
 import com.luminous.model.OrderVoucher;
+import com.luminous.model.Voucher;
+import com.luminous.model.enums.DiscountType;
 import com.luminous.model.enums.OrderStatus;
 import com.luminous.model.Orders;
 import com.luminous.model.Payment;
 import com.luminous.model.enums.PaymentMethod;
 import com.luminous.model.enums.PaymentStatus;
 import com.luminous.model.enums.ReturnRequestStatus;
+import com.luminous.model.enums.VoucherScope;
 import com.luminous.model.PointTransaction;
 import com.luminous.model.ProductVariant;
 import com.luminous.model.enums.SalesChannel;
 import com.luminous.model.User;
 import com.luminous.repository.UserRepository;
 import com.luminous.repository.order.OrderDetailRepository;
+import com.luminous.repository.order.OrderEditHistoryRepository;
 import com.luminous.repository.order.OrderRepository;
 import com.luminous.repository.order.OrderVoucherRepository;
 import com.luminous.repository.order.PaymentRepository;
 import com.luminous.repository.order.PointTransactionRepository;
 import com.luminous.repository.product.ProductVariantRepository;
 import com.luminous.repository.returns.ReturnRequestRepository;
+import com.luminous.repository.voucher.VoucherCategoryRepository;
+import com.luminous.repository.voucher.VoucherProductRepository;
 import com.luminous.repository.voucher.VoucherRepository;
 import com.luminous.service.ProductImage;
 import com.luminous.service.notification.NotificationService;
@@ -38,6 +45,7 @@ import org.springframework.transaction.annotation.Transactional;
 import jakarta.persistence.criteria.Predicate;
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -47,6 +55,8 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional(readOnly = true)
@@ -73,6 +83,9 @@ public class AdminOrderService {
     private final NotificationService notifications;
     private final RefundService refundService;
     private final ReturnRequestRepository returnRequests;
+    private final OrderEditHistoryRepository editHistory;
+    private final VoucherCategoryRepository voucherCategories;
+    private final VoucherProductRepository voucherProducts;
 
     public AdminOrderService(OrderRepository orders,
                              OrderDetailRepository orderDetails,
@@ -84,7 +97,10 @@ public class AdminOrderService {
                              VoucherRepository vouchers,
                              NotificationService notifications,
                              RefundService refundService,
-                             ReturnRequestRepository returnRequests) {
+                             ReturnRequestRepository returnRequests,
+                             OrderEditHistoryRepository editHistory,
+                             VoucherCategoryRepository voucherCategories,
+                             VoucherProductRepository voucherProducts) {
         this.orders = orders;
         this.orderDetails = orderDetails;
         this.users = users;
@@ -96,6 +112,9 @@ public class AdminOrderService {
         this.notifications = notifications;
         this.refundService = refundService;
         this.returnRequests = returnRequests;
+        this.editHistory = editHistory;
+        this.voucherCategories = voucherCategories;
+        this.voucherProducts = voucherProducts;
     }
 
     public static String statusLabel(OrderStatus status) {
@@ -552,10 +571,310 @@ public class AdminOrderService {
                     if (variant.getShadeName() != null && !variant.getShadeName().isBlank()) {
                         label = label + " - " + variant.getShadeName();
                     }
-                    return new OrderLineItem(product.getName(), label, ProductImage.imageFor(product),
+                    return new OrderLineItem(detail.getId(), product.getName(), label, ProductImage.imageFor(product),
                             detail.getQuantity(), detail.getUnitPrice(), detail.getTotalPrice());
                 })
                 .toList();
+    }
+
+    // ---------- Sua so luong / xoa mon trong don (chi don PENDING chua thanh toan) ----------
+
+    /** Don co duoc sua so luong / xoa mon khong (dung de an/hien form o chi tiet don). */
+    public boolean canEditItems(Integer orderId) {
+        Orders order = orders.findById(orderId).orElse(null);
+        if (order == null || order.getStatus() != OrderStatus.PENDING) {
+            return false;
+        }
+        Payment payment = paymentOf(orderId);
+        if (payment != null && payment.getPaymentStatus() == PaymentStatus.PAID) {
+            return false;
+        }
+        return returnRequests.findTopByOrderIdAndStatus(orderId, ReturnRequestStatus.PENDING).isEmpty();
+    }
+
+    /** Lich su sua don, moi nhat truoc (hien o chi tiet don admin). */
+    public List<OrderEditHistory> editHistory(Integer orderId) {
+        return editHistory.findByOrderIdOrderByCreatedAtDesc(orderId);
+    }
+
+    /** Guard chung: don phai ton tai, con PENDING, chua thanh toan, khong co yeu cau tra hang cho duyet. */
+    private Orders editableOrder(Integer orderId, Long expectedVersion) {
+        Orders order = orders.findById(orderId)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đơn hàng"));
+        if (expectedVersion != null && order.getVersion() != null
+                && !expectedVersion.equals(order.getVersion())) {
+            throw new IllegalStateException("Đơn hàng đã được xử lý sang trạng thái khác.");
+        }
+        if (order.getStatus() != OrderStatus.PENDING) {
+            throw new IllegalArgumentException("Chỉ sửa được đơn chưa xác nhận (đơn đang ở trạng thái "
+                    + statusLabel(order.getStatus()) + ")");
+        }
+        Payment payment = paymentOf(orderId);
+        if (payment != null && payment.getPaymentStatus() == PaymentStatus.PAID) {
+            throw new IllegalStateException("Đơn hàng đã thanh toán nên không sửa được số lượng. "
+                    + "Vui lòng liên hệ khách hàng để xử lý chênh lệch tiền / hoàn tiền.");
+        }
+        if (returnRequests.findTopByOrderIdAndStatus(orderId, ReturnRequestStatus.PENDING).isPresent()) {
+            throw new IllegalStateException("Đơn đang có yêu cầu trả hàng chờ duyệt nên không sửa được số lượng.");
+        }
+        return order;
+    }
+
+    private OrderDetail detailOfOrder(Integer orderId, Integer detailId) {
+        OrderDetail detail = orderDetails.findById(detailId)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy mặt hàng trong đơn"));
+        if (!orderId.equals(detail.getOrderId())) {
+            throw new IllegalArgumentException("Không tìm thấy mặt hàng trong đơn");
+        }
+        return detail;
+    }
+
+    /** Doi so luong 1 mon trong don: tru/tra kho nguyen tu, tinh lai tong tien, ghi lich su. */
+    @Transactional
+    public void updateItemQuantity(Integer orderId, Integer detailId, int newQuantity,
+                                   Integer adminId, String adminName, Long expectedVersion) {
+        Orders order = editableOrder(orderId, expectedVersion);
+        OrderDetail detail = detailOfOrder(orderId, detailId);
+        if (newQuantity < 1) {
+            throw new IllegalArgumentException("Số lượng phải từ 1 trở lên. Muốn bỏ món khỏi đơn thì dùng nút Xóa món.");
+        }
+        int oldQuantity = detail.getQuantity() == null ? 0 : detail.getQuantity();
+        if (newQuantity == oldQuantity) {
+            throw new IllegalArgumentException("Số lượng mới bằng số lượng hiện tại, không có gì thay đổi.");
+        }
+        String productName = detail.getVariant() == null ? null : detail.getVariant().getProduct().getName();
+        BigDecimal oldTotal = order.getTotalAmount();
+        // Tinh tong moi TRUOC khi dong vao kho/tien: tong moi vuot tien khach
+        // da dua (cashGiven) thi dung lai ngay, chua thay doi gi.
+        TotalsCalc calc = calculateTotals(order, withQuantity(detail, newQuantity));
+        checkCashGiven(order, calc.total());
+        int delta = newQuantity - oldQuantity;
+        if (delta > 0) {
+            if (variants.decrementStock(detail.getVariant().getId(), delta) == 0) {
+                int left = variants.findById(detail.getVariant().getId())
+                        .map(v -> v.getStockQuantity() == null ? 0 : v.getStockQuantity())
+                        .orElse(0);
+                throw new IllegalArgumentException("Sản phẩm " + productName + " chỉ còn " + left + " sản phẩm trong kho.");
+            }
+        } else {
+            variants.incrementStock(detail.getVariant().getId(), -delta);
+        }
+        detail.setQuantity(newQuantity);
+        detail.setTotalPrice(detail.getUnitPrice().multiply(BigDecimal.valueOf(newQuantity)));
+        orderDetails.save(detail);
+        recalcTotals(order);
+        recordEdit(order, detailId, OrderEditHistory.UPDATE_QUANTITY, productName,
+                oldQuantity, newQuantity, oldTotal, order.getTotalAmount(), adminId, adminName);
+        notifyItemEdited(order, productName, oldQuantity, newQuantity);
+    }
+
+    /** Xoa 1 mon khoi don (chi khi don con hon 1 mon): tra kho, tinh lai tong tien, ghi lich su. */
+    @Transactional
+    public void removeItem(Integer orderId, Integer detailId,
+                           Integer adminId, String adminName, Long expectedVersion) {
+        Orders order = editableOrder(orderId, expectedVersion);
+        OrderDetail detail = detailOfOrder(orderId, detailId);
+        if (orderDetails.countByOrderId(orderId) <= 1) {
+            throw new IllegalArgumentException("Đơn hàng phải còn ít nhất 1 sản phẩm. Muốn bỏ hết thì hủy đơn hàng.");
+        }
+        int oldQuantity = detail.getQuantity() == null ? 0 : detail.getQuantity();
+        String productName = detail.getVariant() == null ? null : detail.getVariant().getProduct().getName();
+        BigDecimal oldTotal = order.getTotalAmount();
+        TotalsCalc calc = calculateTotals(order, withoutDetail(detail));
+        checkCashGiven(order, calc.total());
+        variants.incrementStock(detail.getVariant().getId(), oldQuantity);
+        orderDetails.delete(detail);
+        recalcTotals(order);
+        recordEdit(order, detailId, OrderEditHistory.REMOVE_ITEM, productName,
+                oldQuantity, 0, oldTotal, order.getTotalAmount(), adminId, adminName);
+        notifyItemEdited(order, productName, oldQuantity, 0);
+    }
+
+    /** Ban sao danh sach dong voi so luong moi cua 1 dong (tinh tong truoc khi luu). */
+    private List<OrderDetail> withQuantity(OrderDetail target, int newQuantity) {
+        return orderDetails.findByOrderIdOrderByIdAsc(target.getOrderId()).stream()
+                .map(d -> {
+                    if (!d.getId().equals(target.getId())) {
+                        return d;
+                    }
+                    OrderDetail copy = new OrderDetail();
+                    copy.setVariant(d.getVariant());
+                    copy.setQuantity(newQuantity);
+                    copy.setUnitPrice(d.getUnitPrice());
+                    copy.setTotalPrice(d.getUnitPrice().multiply(BigDecimal.valueOf(newQuantity)));
+                    return copy;
+                })
+                .toList();
+    }
+
+    /** Danh sach dong khong co dong se xoa (tinh tong truoc khi luu). */
+    private List<OrderDetail> withoutDetail(OrderDetail target) {
+        return orderDetails.findByOrderIdOrderByIdAsc(target.getOrderId()).stream()
+                .filter(d -> !d.getId().equals(target.getId()))
+                .toList();
+    }
+
+    /** Tong moi vuot tien khach da dua thi chan (chi xay ra khi don COD tai quay co cashGiven). */
+    private void checkCashGiven(Orders order, BigDecimal newTotal) {
+        Payment payment = paymentOf(order.getId());
+        if (payment != null && payment.getCashGiven() != null
+                && newTotal.compareTo(payment.getCashGiven()) > 0) {
+            throw new IllegalArgumentException("Tổng tiền mới " + Vnd.format(newTotal)
+                    + " vượt số tiền khách đã đưa (" + Vnd.format(payment.getCashGiven()) + ").");
+        }
+    }
+
+    /** Ket qua tinh lai tien cua don: tam tinh, giam gia, diem se dung, tong phai tra. */
+    private record TotalsCalc(BigDecimal subtotal, BigDecimal discount, int usedPoints, BigDecimal total) {
+    }
+
+    /**
+     * Tinh lai tien tu danh sach dong (don gia giu nguyen gia luc dat).
+     * Voucher tinh lai dung cong thuc CartService.discountFor: chi tinh lai
+     * SO TIEN giam theo tong moi, khong kiem tra lai han/ trang thai/ luot
+     * dung (voucher da hop le luc dat don); khong du muc toi thieu thi giam = 0.
+     */
+    private TotalsCalc calculateTotals(Orders order, List<OrderDetail> details) {
+        BigDecimal subtotal = details.stream()
+                .map(d -> d.getTotalPrice() == null ? BigDecimal.ZERO : d.getTotalPrice())
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal discount = BigDecimal.ZERO;
+        List<OrderVoucher> used = orderVouchers.findByOrder_Id(order.getId());
+        if (!used.isEmpty() && used.get(0).getVoucher() != null) {
+            discount = discountForVoucher(used.get(0).getVoucher(), details, subtotal);
+        }
+        BigDecimal shipping = order.getShippingFee() == null ? BigDecimal.ZERO : order.getShippingFee();
+        BigDecimal beforePoints = subtotal.add(shipping).subtract(discount).max(BigDecimal.ZERO);
+        int oldUsed = order.getUsedPoints() == null ? 0 : order.getUsedPoints();
+        int newUsed = Math.max(0, Math.min(oldUsed, beforePoints.intValue()));
+        BigDecimal total = beforePoints.subtract(BigDecimal.valueOf(newUsed)).max(BigDecimal.ZERO);
+        return new TotalsCalc(subtotal, discount, newUsed, total);
+    }
+
+    /** So tien voucher giam, mirror CartService.discountFor nhung nhan List<OrderDetail>. */
+    private BigDecimal discountForVoucher(Voucher voucher, List<OrderDetail> details, BigDecimal subtotal) {
+        BigDecimal base = eligibleBase(voucher, details, subtotal);
+        if (base.compareTo(BigDecimal.ZERO) <= 0) {
+            return BigDecimal.ZERO;
+        }
+        if (voucher.getMinOrderValue() != null && base.compareTo(voucher.getMinOrderValue()) < 0) {
+            return BigDecimal.ZERO;
+        }
+        BigDecimal discount;
+        if (voucher.getDiscountType() == DiscountType.PERCENTAGE) {
+            discount = base.multiply(voucher.getDiscountValue())
+                    .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+        } else {
+            discount = voucher.getDiscountValue();
+        }
+        if (voucher.getMaxDiscountAmount() != null && discount.compareTo(voucher.getMaxDiscountAmount()) > 0) {
+            discount = voucher.getMaxDiscountAmount();
+        }
+        if (discount.compareTo(base) > 0) {
+            discount = base;
+        }
+        return discount;
+    }
+
+    /** Phan tam tinh voucher duoc phep giam, mirror CartService.eligibleBase. */
+    private BigDecimal eligibleBase(Voucher voucher, List<OrderDetail> details, BigDecimal subtotal) {
+        if (voucher.getScopeType() == VoucherScope.CATEGORY) {
+            Set<Integer> allowed = voucherCategories.findByVoucherId(voucher.getId()).stream()
+                    .map(link -> link.getCategory().getId())
+                    .collect(Collectors.toSet());
+            return details.stream()
+                    .filter(d -> d.getVariant() != null && d.getVariant().getProduct() != null
+                            && d.getVariant().getProduct().getCategory() != null
+                            && allowed.contains(d.getVariant().getProduct().getCategory().getId()))
+                    .map(d -> d.getTotalPrice() == null ? BigDecimal.ZERO : d.getTotalPrice())
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+        }
+        if (voucher.getScopeType() == VoucherScope.PRODUCT) {
+            Set<Integer> allowed = voucherProducts.findByVoucherId(voucher.getId()).stream()
+                    .map(link -> link.getProduct().getId())
+                    .collect(Collectors.toSet());
+            return details.stream()
+                    .filter(d -> d.getVariant() != null && d.getVariant().getProduct() != null
+                            && allowed.contains(d.getVariant().getProduct().getId()))
+                    .map(d -> d.getTotalPrice() == null ? BigDecimal.ZERO : d.getTotalPrice())
+                    .reduce(BigDecimal.ZERO, BigDecimal::add);
+        }
+        return subtotal;
+    }
+
+    /**
+     * Ap dung tong moi vao don (doc lai dong tu DB sau khi sua/xoa): cap nhat
+     * subtotal / giam gia voucher / diem da dung / tong tien / Payment.amount.
+     * Diem thua (tong moi nho hon diem da dung) thi hoan lai cho khach.
+     */
+    private void recalcTotals(Orders order) {
+        List<OrderDetail> details = orderDetails.findByOrderIdOrderByIdAsc(order.getId());
+        TotalsCalc calc = calculateTotals(order, details);
+        checkCashGiven(order, calc.total());
+        List<OrderVoucher> used = orderVouchers.findByOrder_Id(order.getId());
+        if (!used.isEmpty()) {
+            used.get(0).setDiscountAmount(calc.discount());
+            orderVouchers.save(used.get(0));
+        }
+        int oldUsed = order.getUsedPoints() == null ? 0 : order.getUsedPoints();
+        if (calc.usedPoints() < oldUsed && order.getUser() != null) {
+            int excess = oldUsed - calc.usedPoints();
+            User user = users.findById(order.getUser().getId()).orElse(null);
+            if (user != null) {
+                int balance = (user.getPointBalance() == null ? 0 : user.getPointBalance()) + excess;
+                user.setPointBalance(balance);
+                users.save(user);
+                PointTransaction refund = new PointTransaction();
+                refund.setUser(user);
+                refund.setOrderId(order.getId());
+                refund.setType("REFUND");
+                refund.setPoints(excess);
+                refund.setBalanceAfter(balance);
+                refund.setDescription("Hoàn điểm thừa do quản trị viên sửa số lượng đơn " + order.getOrderCode());
+                pointTransactions.save(refund);
+            }
+        }
+        order.setSubtotal(calc.subtotal());
+        order.setDiscountAmount(calc.discount());
+        order.setUsedPoints(calc.usedPoints());
+        order.setTotalAmount(calc.total());
+        order.setUpdatedAt(LocalDateTime.now());
+        orders.save(order);
+        Payment payment = paymentOf(order.getId());
+        if (payment != null) {
+            payment.setAmount(calc.total());
+            payments.save(payment);
+        }
+    }
+
+    private void recordEdit(Orders order, Integer detailId, String action, String productName,
+                            int oldQuantity, int newQuantity, BigDecimal oldTotal, BigDecimal newTotal,
+                            Integer adminId, String adminName) {
+        OrderEditHistory history = new OrderEditHistory();
+        history.setOrderId(order.getId());
+        history.setOrderDetailId(detailId);
+        history.setAdminId(adminId);
+        history.setAdminName(adminName);
+        history.setAction(action);
+        history.setProductName(productName);
+        history.setOldQuantity(oldQuantity);
+        history.setNewQuantity(newQuantity);
+        history.setOldTotalAmount(oldTotal);
+        history.setNewTotalAmount(newTotal);
+        editHistory.save(history);
+    }
+
+    private void notifyItemEdited(Orders order, String productName, int oldQuantity, int newQuantity) {
+        if (order.getUser() == null) {
+            return;
+        }
+        String change = newQuantity == 0
+                ? "đã xóa \"" + productName + "\" khỏi đơn hàng"
+                : "đã đổi số lượng \"" + productName + "\" từ " + oldQuantity + " thành " + newQuantity;
+        notifications.notify(order.getUser().getId(), "ORDER",
+                "Đơn hàng " + order.getOrderCode() + " đã được cập nhật",
+                "Shop " + change + ". Tổng tiền mới: " + Vnd.format(order.getTotalAmount()) + ".",
+                "/account/orders");
     }
 
     @Transactional

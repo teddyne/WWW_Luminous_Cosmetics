@@ -35,10 +35,9 @@ public record FlashSaleResponse(
     public static FlashSaleResponse from(FlashSale sale, List<FlashSaleCard> cards) {
         List<FlashSaleItemResponse> items = cards.stream().map(card -> {
             var productCard = card.getCard();
-            var variant = productCard.getVariant();
             return new FlashSaleItemResponse(
-                    productCard.getProduct() != null ? productCard.getProduct().getId() : null,
-                    variant != null ? variant.getId() : null,
+                    productCard.productId(),
+                    productCard.variantId(),
                     productCard.name(),
                     productCard.sizeLabel(),
                     productCard.getImageUrl(),

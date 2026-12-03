@@ -27,7 +27,9 @@ public record CachedProduct(
         /** Gia hien thi luc luu cache (gia flash neu co, khong thi gia sale
             cua bien the): de the doc tu cache van giu dung gia hieu luc,
             khong roi ve gia goc. Null = chua co gia hieu luc rieng. */
-        BigDecimal effectivePrice
+        BigDecimal effectivePrice,
+        /** URL video dau tien cua san pham, null neu khong co. */
+        String videoUrl
 ) {
     public CachedProduct {
         mediaUrls = mediaUrls == null ? List.of() : List.copyOf(mediaUrls);

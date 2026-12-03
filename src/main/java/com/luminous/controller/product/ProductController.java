@@ -105,7 +105,7 @@ public class ProductController {
         model.addAttribute("productVideoUrl", productService.productVideoUrl(card));
         model.addAttribute("attributes", productService.productAttributes(id));
         model.addAttribute("relatedProducts", productService.relatedCards(
-                card.getProduct().getCategory().getId(), id, 4));
+                card.categoryId(), id, 4));
         // Danh gia: 5 bai/trang, loc theo sao, phan trang giu nguyen bo loc.
         model.addAttribute("reviewSummary", productService.reviewSummary(id));
         var reviewResult = productService.reviewPage(id, rating, reviewPage - 1, 5);

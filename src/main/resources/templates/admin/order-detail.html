@@ -111,7 +111,7 @@
           <div class="admin-card-head"><h2 class="admin-card-title">Sản phẩm trong đơn</h2></div>
           <div class="table-responsive">
             <table class="table admin-table">
-              <thead><tr><th>Sản phẩm</th><th class="text-end">Đơn giá</th><th class="text-end">Số lượng</th><th class="text-end">Thành tiền</th></tr></thead>
+              <thead><tr><th>Sản phẩm</th><th class="text-end">Đơn giá</th><th class="text-end">Số lượng</th><th class="text-end">Thành tiền</th><th th:if="${canEditItems}" class="text-end">Thao tác</th></tr></thead>
               <tbody>
                 <tr th:each="line : ${lines}">
                   <td>
@@ -124,8 +124,46 @@
                     </div>
                   </td>
                   <td class="text-end" th:text="${line.unitPriceText()}">0đ</td>
-                  <td class="text-end" th:text="${line.quantity}">1</td>
+                  <td class="text-end">
+                    <form th:if="${canEditItems}" th:action="@{|/admin/orders/${order.id}/items/${line.detailId}/quantity|}" method="post" class="d-inline-flex gap-1 align-items-center justify-content-end">
+                      <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                      <input type="hidden" name="version" th:value="${order.version}"/>
+                      <input type="number" name="quantity" class="form-control form-control-sm" style="width: 76px;" min="1" th:value="${line.quantity}" required/>
+                      <button type="submit" class="btn btn-sm btn-green">Lưu</button>
+                    </form>
+                    <span th:unless="${canEditItems}" th:text="${line.quantity}">1</span>
+                  </td>
                   <td class="text-end fw-semibold" th:text="${line.totalPriceText()}">0đ</td>
+                  <td th:if="${canEditItems}" class="text-end">
+                    <form th:action="@{|/admin/orders/${order.id}/items/${line.detailId}/delete|}" method="post" class="d-inline" onsubmit="return confirm('Bạn có chắc muốn xóa món này khỏi đơn hàng?')">
+                      <input type="hidden" th:if="${_csrf != null}" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                      <input type="hidden" name="version" th:value="${order.version}"/>
+                      <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
+                    </form>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="admin-card-body" th:if="${canEditItems}">
+            <div class="admin-sub mb-0">Chỉ sửa được khi đơn chưa xác nhận và chưa thanh toán. Đổi số lượng sẽ trừ/trả kho và tính lại tổng tiền đơn (giữ nguyên đơn giá lúc đặt, tính lại giảm giá voucher nếu có).</div>
+          </div>
+        </div>
+        <div class="admin-card mt-3" th:if="${editHistory != null and !#lists.isEmpty(editHistory)}">
+          <div class="admin-card-head"><h2 class="admin-card-title">Lịch sử chỉnh sửa</h2></div>
+          <div class="table-responsive">
+            <table class="table admin-table">
+              <thead><tr><th>Thời gian</th><th>Người sửa</th><th>Mặt hàng</th><th>Thay đổi</th><th class="text-end">Tổng tiền đơn</th></tr></thead>
+              <tbody>
+                <tr th:each="h : ${editHistory}">
+                  <td th:text="${#temporals.format(h.createdAt, 'dd/MM/yyyy HH:mm')}">--</td>
+                  <td th:text="${h.adminName != null ? h.adminName : '—'}">--</td>
+                  <td th:text="${h.productName}">--</td>
+                  <td>
+                    <span th:if="${h.action == 'UPDATE_QUANTITY'}" th:text="'Số lượng: ' + ${h.oldQuantity} + ' → ' + ${h.newQuantity}">--</span>
+                    <span th:if="${h.action == 'REMOVE_ITEM'}" th:text="'Xóa món (số lượng cũ: ' + ${h.oldQuantity} + ')'">--</span>
+                  </td>
+                  <td class="text-end" th:text="${#numbers.formatDecimal(h.oldTotalAmount, 0, 'POINT', 0, 'COMMA')} + 'đ → ' + ${#numbers.formatDecimal(h.newTotalAmount, 0, 'POINT', 0, 'COMMA')} + 'đ'">--</td>
                 </tr>
               </tbody>
             </table>

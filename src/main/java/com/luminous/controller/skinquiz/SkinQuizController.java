@@ -267,7 +267,7 @@ public class SkinQuizController {
         }
         // Moi san pham chi mua 1 lan du dung ca sang lan toi.
         List<Integer> variantIds = skinService.loadSteps(resolved.routine()).stream()
-                .map(step -> step.getCard().getVariant().getId())
+                .map(step -> step.getCard().variantId())
                 .distinct().toList();
         User user = currentUser(auth);
         if (user != null) {

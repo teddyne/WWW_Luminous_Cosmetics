@@ -622,7 +622,7 @@ public class AccountController {
                     if (variant.getShadeName() != null && !variant.getShadeName().isBlank()) {
                         label = label + " - " + variant.getShadeName();
                     }
-                    return new OrderLineItem(product.getName(), label,
+                    return new OrderLineItem(detail.getId(), product.getName(), label,
                             ProductImage.imageFor(product),
                             detail.getQuantity(), detail.getUnitPrice(), detail.getTotalPrice());
                 })

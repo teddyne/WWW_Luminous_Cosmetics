@@ -49,7 +49,7 @@ public class ProductApiController {
         List<Integer> categoryIds = categoryId == null ? null : List.of(categoryId);
         Page<ProductResponse> result = productService
                 .searchPage(q, brand, categoryIds, minPrice, maxPrice, null, sort, false, page, size)
-                .map(card -> ProductResponse.from(card, productService.activeVariantCards(card.getProduct().getId())));
+                .map(card -> ProductResponse.from(card, productService.activeVariantCards(card.productId())));
         return ResponseEntity.ok(PageResponse.of(result));
     }
 
@@ -89,8 +89,7 @@ public class ProductApiController {
             @RequestParam(defaultValue = "8") int limit) {
         var card = productService.detailCard(id)
                 .orElseThrow(() -> new NoSuchElementException("Không tìm thấy sản phẩm."));
-        Integer categoryId = card.getProduct().getCategory() != null
-                ? card.getProduct().getCategory().getId() : null;
+        Integer categoryId = card.categoryId();
         return ResponseEntity.ok(productService.relatedCards(categoryId, id, limit).stream()
                 .map(ProductResponse::from)
                 .toList());

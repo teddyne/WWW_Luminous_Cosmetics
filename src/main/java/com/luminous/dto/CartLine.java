@@ -9,9 +9,9 @@ public record CartLine(ProductCard card, int quantity, BigDecimal lineTotal) {
 
     /** Con hang de mua hay khong. Het hang thi chi hien, khong cho chon/thanh toan. */
     public boolean available() {
-        return card.getVariant() != null
-                && card.getVariant().getStockQuantity() != null
-                && card.getVariant().getStockQuantity() > 0;
+        return card.variantId() != null
+                && card.stockQuantity() != null
+                && card.stockQuantity() > 0;
     }
 
     public String lineTotalText() {

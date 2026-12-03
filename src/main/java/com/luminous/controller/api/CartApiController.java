@@ -6,6 +6,9 @@ import com.luminous.model.User;
 import com.luminous.service.product.ProductService;
 import com.luminous.service.shop.CartService;
 import io.swagger.v3.oas.annotations.Operation;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -40,10 +43,14 @@ public class CartApiController {
     private final CartService cartService;
     private final ProductService productService;
 
-    public record AddItemRequest(Integer variantId, Integer quantity) {
+    public record AddItemRequest(
+            @NotNull(message = "Thiếu sản phẩm cần thêm vào giỏ.") Integer variantId,
+            @Min(value = 1, message = "Số lượng phải từ 1 trở lên.") Integer quantity) {
     }
 
-    public record UpdateQuantityRequest(Integer quantity) {
+    public record UpdateQuantityRequest(
+            @NotNull(message = "Thiếu số lượng.")
+            @Min(value = 1, message = "Số lượng phải từ 1 trở lên.") Integer quantity) {
     }
 
     @Operation(summary = "Xem gio hang")
@@ -70,7 +77,7 @@ public class CartApiController {
             @ApiResponse(responseCode = "409", description = "San pham het hang")
     })
     @PostMapping("/items")
-    public ResponseEntity<CartResponse> addItem(@RequestBody AddItemRequest request,
+    public ResponseEntity<CartResponse> addItem(@Valid @RequestBody AddItemRequest request,
                                                 Authentication auth, HttpSession session) {
         if (request == null || request.variantId() == null) {
             throw new IllegalArgumentException("Thiếu sản phẩm cần thêm vào giỏ.");
@@ -95,7 +102,7 @@ public class CartApiController {
     })
     @PutMapping("/items/{variantId}")
     public ResponseEntity<CartResponse> updateQuantity(@PathVariable Integer variantId,
-                                                       @RequestBody UpdateQuantityRequest request,
+                                                       @Valid @RequestBody UpdateQuantityRequest request,
                                                        Authentication auth, HttpSession session) {
         if (request == null || request.quantity() == null) {
             throw new IllegalArgumentException("Thiếu số lượng.");
@@ -130,7 +137,7 @@ public class CartApiController {
     public ResponseEntity<CartResponse> clear(Authentication auth, HttpSession session) {
         User user = ApiAuth.currentUser(auth);
         List<Integer> variantIds = currentLines(auth, session).stream()
-                .map(line -> line.card().getVariant() != null ? line.card().getVariant().getId() : null)
+                .map(line -> line.card().variantId())
                 .filter(id -> id != null)
                 .toList();
         if (user != null) {
@@ -154,8 +161,7 @@ public class CartApiController {
     /** Guest khong co ham updateQuantity tra boolean trong CartService nen tu kiem tra dong ton tai. */
     private boolean updateGuestQuantity(HttpSession session, Integer variantId, int quantity) {
         boolean exists = cartService.guestLines(session).stream()
-                .anyMatch(line -> line.card().getVariant() != null
-                        && variantId.equals(line.card().getVariant().getId()));
+                .anyMatch(line -> variantId.equals(line.card().variantId()));
         if (!exists) {
             return false;
         }

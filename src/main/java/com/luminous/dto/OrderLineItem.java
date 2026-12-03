@@ -3,6 +3,7 @@ package com.luminous.dto;
 import java.math.BigDecimal;
 
 public record OrderLineItem(
+        Integer detailId,
         String productName,
         String variantLabel,
         String imageUrl,

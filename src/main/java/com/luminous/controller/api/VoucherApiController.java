@@ -8,6 +8,8 @@ import com.luminous.model.enums.VoucherApplicableScope;
 import com.luminous.repository.voucher.VoucherRepository;
 import com.luminous.service.shop.CartService;
 import io.swagger.v3.oas.annotations.Operation;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -37,7 +39,8 @@ public class VoucherApiController {
     private final VoucherRepository vouchers;
     private final CartService cartService;
 
-    public record ValidateVoucherRequest(String code) {
+    public record ValidateVoucherRequest(
+            @NotBlank(message = "Vui lòng nhập mã giảm giá.") String code) {
     }
 
     @Operation(summary = "Voucher dang hoat dong", description = "Chi ma dang bat, chua het han.")
@@ -58,7 +61,7 @@ public class VoucherApiController {
             @ApiResponse(responseCode = "409", description = "Ma het han, het luot, chua toi thoi gian, khong ap dung cho gio hien tai")
     })
     @PostMapping("/validate")
-    public ResponseEntity<Map<String, Object>> validate(@RequestBody ValidateVoucherRequest request,
+    public ResponseEntity<Map<String, Object>> validate(@Valid @RequestBody ValidateVoucherRequest request,
                                                         Authentication auth, HttpSession session) {
         if (request == null || request.code() == null || request.code().isBlank()) {
             throw new IllegalArgumentException("Vui lòng nhập mã giảm giá.");

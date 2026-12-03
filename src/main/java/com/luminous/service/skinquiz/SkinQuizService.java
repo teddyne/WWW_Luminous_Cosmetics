@@ -189,6 +189,50 @@ public class SkinQuizService {
         return suitableCodes(v.getSuitableSkinType()).contains(skinType);
     }
 
+    /** Ban cho ProductCard (the phang, khong co entity): so bang loai da phu hop da snapshot. */
+    public boolean isExactFit(ProductCard card, String skinType) {
+        return card != null && suitableCodes(card.suitableSkinType()).contains(skinType);
+    }
+
+    /** Ban cho ProductCard: thu tu giong ban entity (khop loai da truoc, roi diem muc tieu, roi gia). */
+    private int compareVariants(ProductCard a, ProductCard b,
+                                String skinType, List<String> goals, String budget) {
+        boolean aExact = isExactFit(a, skinType);
+        boolean bExact = isExactFit(b, skinType);
+        if (aExact != bExact) {
+            return aExact ? -1 : 1;
+        }
+        int aScore = goalScore(a, goals);
+        int bScore = goalScore(b, goals);
+        if (aScore != bScore) {
+            return Integer.compare(bScore, aScore);
+        }
+        if ("CAO_CAP".equals(budget)) {
+            return b.displayPrice().compareTo(a.displayPrice());
+        }
+        if ("CAN_BANG".equals(budget) || "KHONG_GIOI_HAN".equals(budget)) {
+            if (a.onSale() != b.onSale()) {
+                return a.onSale() ? -1 : 1;
+            }
+        }
+        return a.displayPrice().compareTo(b.displayPrice());
+    }
+
+    private int goalScore(ProductCard card, List<String> goals) {
+        String haystack = ((card.ingredients() != null ? card.ingredients() : "") + " "
+                + (card.description() != null ? card.description() : "")).toLowerCase();
+        int score = 0;
+        for (String goal : goals) {
+            boolean hit = GOALS.stream().filter(g -> g.code().equals(goal)).findFirst()
+                    .map(g -> g.keywords().stream().anyMatch(haystack::contains))
+                    .orElse(false);
+            if (hit) {
+                score++;
+            }
+        }
+        return score;
+    }
+
     public List<String> suitableCodes(String suitableSkinType) {
         if (suitableSkinType == null || suitableSkinType.isBlank()) {
             return List.of();
@@ -393,9 +437,9 @@ public class SkinQuizService {
             // "Hien chua co san pham tuong tu..." thay vi hien sai loai da.
             List<ProductCard> alternatives = productService.variantCardsForCategory(item.categoryId())
                     .stream()
-                    .filter(c -> !c.getVariant().getId().equals(v.getId()))
-                    .filter(c -> isExactFit(c.getVariant(), routine.getSkinType()))
-                    .sorted((a, b) -> compareVariants(a.getVariant(), b.getVariant(),
+                    .filter(c -> !Objects.equals(c.variantId(), v.getId()))
+                    .filter(c -> isExactFit(c, routine.getSkinType()))
+                    .sorted((a, b) -> compareVariants(a, b,
                             routine.getSkinType(), goals, routine.getBudget()))
                     .limit(5)
                     .toList();
@@ -422,7 +466,7 @@ public class SkinQuizService {
     public BigDecimal totalPrice(List<RoutineStep> steps) {
         return steps.stream()
                 .collect(Collectors.toMap(
-                        s -> s.getCard().getVariant().getId(),
+                        s -> s.getCard().variantId(),
                         s -> s.getCard().displayPrice(),
                         (a, b) -> a))
                 .values().stream()

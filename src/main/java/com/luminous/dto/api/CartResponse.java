@@ -29,10 +29,9 @@ public record CartResponse(
     public static CartResponse from(List<CartLine> lines, CartService.Totals totals) {
         List<CartItemResponse> items = lines.stream().map(line -> {
             var card = line.card();
-            var variant = card.getVariant();
             return new CartItemResponse(
-                    variant != null ? variant.getId() : null,
-                    card.getProduct() != null ? card.getProduct().getId() : null,
+                    card.variantId(),
+                    card.productId(),
                     card.name(),
                     card.sizeLabel(),
                     card.getImageUrl(),

@@ -7,6 +7,10 @@ import com.luminous.repository.order.OrderDetailRepository;
 import com.luminous.repository.order.OrderRepository;
 import com.luminous.service.account.CustomerReviewService;
 import io.swagger.v3.oas.annotations.Operation;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotNull;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -40,8 +44,10 @@ public class ReviewApiController {
     private final OrderRepository orders;
 
     public record CreateReviewRequest(
-            Integer orderDetailId,
-            Integer rating,
+            @NotNull(message = "Thiếu sản phẩm trong đơn cần đánh giá.") Integer orderDetailId,
+            @NotNull(message = "Vui lòng chọn số sao từ 1 đến 5.")
+            @Min(value = 1, message = "Vui lòng chọn số sao từ 1 đến 5.")
+            @Max(value = 5, message = "Vui lòng chọn số sao từ 1 đến 5.") Integer rating,
             String comment,
             Boolean anonymous) {
     }
@@ -54,7 +60,7 @@ public class ReviewApiController {
     })
     @PostMapping("/{id}/reviews")
     public ResponseEntity<Map<String, Object>> createReview(@PathVariable Integer id,
-                                                            @RequestBody CreateReviewRequest request,
+                                                            @Valid @RequestBody CreateReviewRequest request,
                                                             Authentication auth) {
         User user = ApiAuth.requireUser(auth);
         if (request == null || request.orderDetailId() == null) {

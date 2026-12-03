@@ -34,25 +34,25 @@
 
       <article class="cart-row" th:each="line : ${lines}" th:classappend="${!line.available()} ? ' out-of-stock' : ''">
         <input type="checkbox" class="cart-select"
-               th:value="${line.card.variant.id}"
+               th:value="${line.card.variantId}"
                th:checked="${line.available()}"
                th:disabled="${!line.available()}"
                th:data-line-total="${line.lineTotal}"
-               th:data-category-id="${line.card.product.category.id}"
-               th:data-product-id="${line.card.product.id}"
+               th:data-category-id="${line.card.categoryId}"
+               th:data-product-id="${line.card.productId}"
                aria-label="Chọn sản phẩm"/>
         <div class="cart-product">
-          <a th:href="@{/products/{id}(id=${line.card.product.id})}" class="cart-thumb">
+          <a th:href="@{/products/{id}(id=${line.card.productId})}" class="cart-thumb">
             <img th:src="${line.card.imageUrl}" th:alt="${line.card.name()}" loading="lazy"/>
           </a>
           <div class="cart-product-info">
             <div class="cart-brand" th:text="${line.card.brand()}">THƯƠNG HIỆU</div>
-            <a class="cart-name" th:href="@{/products/{id}(id=${line.card.product.id})}" th:text="${line.card.name()}">Tên sản phẩm</a>
+            <a class="cart-name" th:href="@{/products/{id}(id=${line.card.productId})}" th:text="${line.card.name()}">Tên sản phẩm</a>
             <div class="cart-variant"
-                 th:if="${!line.card.sizeLabel().isBlank() or (line.card.variant.shadeName != null and !line.card.variant.shadeName.isBlank())}"
-                 th:text="${!line.card.sizeLabel().isBlank() ? line.card.sizeLabel() : line.card.variant.shadeName}"></div>
-            <div class="cart-stock-low" th:if="${line.available() and line.card.variant.stockQuantity <= 5}"
-                 th:text="'Chỉ còn ' + ${line.card.variant.stockQuantity}">Chỉ còn 5</div>
+                 th:if="${!line.card.sizeLabel().isBlank() or (line.card.shadeName != null and !line.card.shadeName.isBlank())}"
+                 th:text="${!line.card.sizeLabel().isBlank() ? line.card.sizeLabel() : line.card.shadeName}"></div>
+            <div class="cart-stock-low" th:if="${line.available() and line.card.stockQuantity <= 5}"
+                 th:text="'Chỉ còn ' + ${line.card.stockQuantity}">Chỉ còn 5</div>
             <div class="cart-stock-out" th:if="${!line.available()}">Tạm hết hàng</div>
           </div>
         </div>
@@ -64,11 +64,11 @@
           <div class="cart-qty">
             <form th:action="@{/cart/update}" method="post" class="quantity-form">
               <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
-              <input type="hidden" name="variantId" th:value="${line.card.variant.id}"/>
+              <input type="hidden" name="variantId" th:value="${line.card.variantId}"/>
               <div class="quantity-control">
                 <button type="button" data-quantity-minus th:disabled="${!line.available()}" aria-label="Giảm số lượng">−</button>
                 <input type="number" name="quantity" th:value="${line.quantity}" min="1"
-                       th:max="${line.card.variant.stockQuantity}" th:disabled="${!line.available()}" aria-label="Số lượng"/>
+                       th:max="${line.card.stockQuantity}" th:disabled="${!line.available()}" aria-label="Số lượng"/>
                 <button type="button" data-quantity-plus th:disabled="${!line.available()}" aria-label="Tăng số lượng">+</button>
               </div>
             </form>
@@ -77,7 +77,7 @@
           <div class="cart-action">
             <form th:action="@{/cart/remove}" method="post" class="delete-form" th:data-product-name="${line.card.name()}">
               <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
-              <input type="hidden" name="variantId" th:value="${line.card.variant.id}"/>
+              <input type="hidden" name="variantId" th:value="${line.card.variantId}"/>
               <button type="submit" class="cart-delete" aria-label="Xóa sản phẩm"><i class="bi bi-trash"></i></button>
             </form>
           </div>

@@ -432,8 +432,8 @@ public class CartService {
             Set<Integer> allowed = scopeCategoryIds(voucher);
             return lines.stream()
                     .filter(CartLine::available)
-                    .filter(line -> line.card().getProduct().getCategory() != null
-                            && allowed.contains(line.card().getProduct().getCategory().getId()))
+                    .filter(line -> line.card().categoryId() != null
+                            && allowed.contains(line.card().categoryId()))
                     .map(CartLine::lineTotal)
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
         }
@@ -441,7 +441,7 @@ public class CartService {
             Set<Integer> allowed = scopeProductIds(voucher);
             return lines.stream()
                     .filter(CartLine::available)
-                    .filter(line -> allowed.contains(line.card().getProduct().getId()))
+                    .filter(line -> allowed.contains(line.card().productId()))
                     .map(CartLine::lineTotal)
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
         }

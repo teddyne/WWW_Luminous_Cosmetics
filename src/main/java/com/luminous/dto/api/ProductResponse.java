@@ -7,8 +7,7 @@ import java.util.List;
 
 /**
  * San pham tra ra JSON. KHONG tra entity Product/ProductVariant truc tiep:
- * ProductCard om nguyen entity, serialize thang se lo het truong noi bo
- * (va co the gay vong lap lazy). Chi lay cac truong can thiet.
+ * ProductCard chi giu gia tri phang, chi lay cac truong can thiet.
  */
 public record ProductResponse(
         Integer id,
@@ -42,13 +41,12 @@ public record ProductResponse(
             boolean active) {
 
         static VariantResponse from(ProductCard card) {
-            var v = card.getVariant();
-            if (v == null) {
+            if (card.variantId() == null) {
                 return null;
             }
-            return new VariantResponse(v.getId(), v.getSku(), v.getSize(), v.getShadeName(),
-                    v.getPrice(), v.getSalePrice(), v.displayPrice(),
-                    v.getStockQuantity(), Boolean.TRUE.equals(v.getIsActive()));
+            return new VariantResponse(card.variantId(), card.sku(), card.size(), card.shadeName(),
+                    card.price(), card.salePrice(), card.displayPrice(),
+                    card.stockQuantity(), Boolean.TRUE.equals(card.variantActive()));
         }
     }
 
@@ -57,7 +55,6 @@ public record ProductResponse(
     }
 
     public static ProductResponse from(ProductCard card, List<ProductCard> variantCards) {
-        var product = card.getProduct();
         List<VariantResponse> variants = variantCards.stream()
                 .map(VariantResponse::from)
                 .filter(v -> v != null)
@@ -68,18 +65,18 @@ public record ProductResponse(
                     .map(VariantResponse::stockQuantity)
                     .filter(s -> s != null)
                     .reduce(0, Integer::sum);
-        } else if (card.getVariant() != null) {
-            stock = card.getVariant().getStockQuantity();
+        } else if (card.variantId() != null) {
+            stock = card.stockQuantity();
         } else {
             stock = 0;
         }
         return new ProductResponse(
-                product.getId(),
-                product.getName(),
-                product.getBrand(),
-                product.getCategory() != null ? product.getCategory().getId() : null,
-                product.getCategory() != null ? product.getCategory().getName() : null,
-                product.getDescription(),
+                card.productId(),
+                card.name(),
+                card.brand(),
+                card.categoryId(),
+                card.categoryName(),
+                card.description(),
                 card.price(),
                 card.salePrice(),
                 card.displayPrice(),

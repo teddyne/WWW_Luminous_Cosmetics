@@ -20,6 +20,7 @@ import com.luminous.service.ai.AiVectorService;
 import com.luminous.service.product.ProductService;
 import com.luminous.service.shop.CartService;
 import jakarta.servlet.http.HttpSession;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -222,7 +223,7 @@ public class AiChatController {
             @ApiResponse(responseCode = "409", description = "San pham het hang")
     })
     @PostMapping("/cart/add")
-    public ResponseEntity<Map<String, Object>> addToCart(@RequestBody CartAddRequest request, Authentication auth, HttpSession session) {
+    public ResponseEntity<Map<String, Object>> addToCart(@Valid @RequestBody CartAddRequest request, Authentication auth, HttpSession session) {
         Map<String, Object> body = new HashMap<>();
         if (request == null || request.productId() == null) {
             body.put("ok", false);
@@ -237,7 +238,7 @@ public class AiChatController {
         }
         ProductCard chosen = null;
         for (ProductCard variantCard : productService.activeVariantCards(request.productId())) {
-            Integer stock = variantCard.getVariant().getStockQuantity();
+            Integer stock = variantCard.stockQuantity();
             if (stock != null && stock > 0) {
                 chosen = variantCard;
                 break;
@@ -251,8 +252,8 @@ public class AiChatController {
         User user = currentUser(auth);
         int qty = request.quantity() == null ? 1 : Math.max(1, request.quantity());
         boolean added = user != null
-                ? cartService.addItem(user, chosen.getVariant().getId(), qty)
-                : cartService.addGuestItem(session, chosen.getVariant().getId(), qty);
+                ? cartService.addItem(user, chosen.variantId(), qty)
+                : cartService.addGuestItem(session, chosen.variantId(), qty);
         body.put("ok", added);
         if (added) {
             body.put("productName", card.get().name());

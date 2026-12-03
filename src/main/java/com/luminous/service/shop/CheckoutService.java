@@ -130,7 +130,8 @@ public class CheckoutService {
         }
         return cartService.lines(user).stream()
                 .filter(l -> l.available()
-                        && selectedVariantIds.contains(l.card().getVariant().getId()))
+                        && l.card().variantId() != null
+                        && selectedVariantIds.contains(l.card().variantId()))
                 .collect(Collectors.toList());
     }
 
@@ -349,21 +350,21 @@ public class CheckoutService {
         // Chi la kiem tra som de bao loi dep; quyet dinh that nam o UPDATE
         // nguyen tu phia duoi (decrementStock).
         for (CartLine line : selected) {
-            ProductVariant v = line.card().getVariant();
             if (!line.available()) {
                 throw new IllegalArgumentException("Sản phẩm " + line.card().name() + " đã hết hàng.");
             }
-            if (v.getStockQuantity() < line.quantity()) {
+            int stock = line.card().stockQuantity() == null ? 0 : line.card().stockQuantity();
+            if (stock < line.quantity()) {
                 throw new IllegalArgumentException("Sản phẩm " + line.card().name()
-                        + " chỉ còn " + v.getStockQuantity() + " sản phẩm trong kho.");
+                        + " chỉ còn " + stock + " sản phẩm trong kho.");
             }
         }
 
         for (CartLine line : selected) {
-            ProductVariant v = line.card().getVariant();
-            flashSales.flashPrice(v.getId()).ifPresent(flash -> {
+            Integer variantId = line.card().variantId();
+            flashSales.flashPrice(variantId).ifPresent(flash -> {
                 if (flash.maxPerCustomer() != null) {
-                    long bought = flashSales.boughtByUser(user.getId(), v.getId(),
+                    long bought = flashSales.boughtByUser(user.getId(), variantId,
                             flashSales.getOrThrow(flash.saleId()));
                     if (bought + line.quantity() > flash.maxPerCustomer()) {
                         throw new IllegalArgumentException("Sản phẩm " + line.card().name()
@@ -430,9 +431,9 @@ public class CheckoutService {
         // hang (nguoi khac mua truoc). Cung transaction nen that bai o day
         // se rollback ca don + voucher + diem.
         for (CartLine line : selected) {
-            ProductVariant v = line.card().getVariant();
-            if (variants.decrementStock(v.getId(), line.quantity()) == 0) {
-                int left = variants.findById(v.getId())
+            Integer variantId = line.card().variantId();
+            if (variants.decrementStock(variantId, line.quantity()) == 0) {
+                int left = variants.findById(variantId)
                         .map(x -> x.getStockQuantity() == null ? 0 : x.getStockQuantity())
                         .orElse(0);
                 throw new IllegalArgumentException("Sản phẩm " + line.card().name()
@@ -471,7 +472,10 @@ public class CheckoutService {
         order = orders.save(order);
 
         for (CartLine line : selected) {
-            ProductVariant v = line.card().getVariant();
+            // Don chi tiet can entity that: lay lai theo id (kho vua tru xong nen chac chan con).
+            ProductVariant v = variants.findById(line.card().variantId())
+                    .orElseThrow(() -> new IllegalArgumentException(
+                            "Sản phẩm " + line.card().name() + " không còn tồn tại."));
             OrderDetail d = new OrderDetail();
             d.setOrderId(order.getId());
             d.setVariant(v);
@@ -515,7 +519,7 @@ public class CheckoutService {
             Cart cart = carts.findByUserId(user.getId()).orElse(null);
             if (cart != null) {
                 for (CartLine line : selected) {
-                    cartItems.deleteByCartIdAndVariantId(cart.getId(), line.card().getVariant().getId());
+                    cartItems.deleteByCartIdAndVariantId(cart.getId(), line.card().variantId());
                 }
             }
         }

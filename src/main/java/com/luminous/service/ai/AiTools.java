@@ -5,7 +5,6 @@ import com.luminous.dto.ProductCard;
 import com.luminous.dto.ai.AiProductView;
 import com.luminous.model.OrderDetail;
 import com.luminous.model.Orders;
-import com.luminous.model.ProductVariant;
 import com.luminous.model.User;
 import com.luminous.repository.order.OrderRepository;
 import com.luminous.service.ai.AiOrderDraftService.DraftItem;
@@ -72,26 +71,25 @@ public class AiTools {
             ProductCard product = card.get();
             StringBuilder text = new StringBuilder();
             text.append(product.name()).append(" (").append(product.brand()).append(")");
-            if (product.getProduct().getDescription() != null) {
-                text.append("\nMô tả: ").append(product.getProduct().getDescription());
+            if (product.description() != null) {
+                text.append("\nMô tả: ").append(product.description());
             }
-            if (product.getProduct().getUsageInstructions() != null) {
-                text.append("\nCách dùng: ").append(product.getProduct().getUsageInstructions());
+            if (product.usageInstructions() != null) {
+                text.append("\nCách dùng: ").append(product.usageInstructions());
             }
             List<ProductCard> variants = productService.activeVariantCards(productId);
             for (ProductCard variantCard : variants) {
-                ProductVariant variant = variantCard.getVariant();
                 text.append("\n- Biến thể ").append(variantCard.sizeLabel())
                         .append(": giá ").append(variantCard.displayPriceText());
                 if (variantCard.onSale()) {
                     text.append(" (giá gốc ").append(variantCard.priceText()).append(")");
                 }
-                text.append(", tồn kho ").append(variant.getStockQuantity());
-                if (variant.getIngredients() != null && !variant.getIngredients().isBlank()) {
-                    text.append(", thành phần: ").append(variant.getIngredients());
+                text.append(", tồn kho ").append(variantCard.stockQuantity());
+                if (variantCard.ingredients() != null && !variantCard.ingredients().isBlank()) {
+                    text.append(", thành phần: ").append(variantCard.ingredients());
                 }
-                if (variant.getSuitableSkinType() != null && !variant.getSuitableSkinType().isBlank()) {
-                    text.append(", phù hợp da: ").append(variant.getSuitableSkinType());
+                if (variantCard.suitableSkinType() != null && !variantCard.suitableSkinType().isBlank()) {
+                    text.append(", phù hợp da: ").append(variantCard.suitableSkinType());
                 }
             }
             text.append("\n").append(fallbackService.reviewSummaryText(productId, product.name()));
@@ -122,7 +120,7 @@ public class AiTools {
                     text.append(" (giá gốc ").append(product.priceText()).append(")");
                 }
                 int stock = productService.activeVariantCards(id).stream()
-                        .mapToInt(v -> v.getVariant().getStockQuantity() == null ? 0 : v.getVariant().getStockQuantity())
+                        .mapToInt(v -> v.stockQuantity() == null ? 0 : v.stockQuantity())
                         .sum();
                 text.append(", tồn kho ").append(stock);
                 if (product.getReviewCount() > 0) {
@@ -150,7 +148,7 @@ public class AiTools {
             List<ProductCard> variants = productService.activeVariantCards(productId);
             ProductCard chosen = null;
             for (ProductCard variantCard : variants) {
-                Integer stock = variantCard.getVariant().getStockQuantity();
+                Integer stock = variantCard.stockQuantity();
                 if (stock != null && stock > 0) {
                     chosen = variantCard;
                     break;
@@ -166,8 +164,8 @@ public class AiTools {
                 return "Phiên chat của bạn đã hết, bạn tải lại trang rồi thử thêm vào giỏ lại nhé.";
             }
             boolean added = user != null
-                    ? cartService.addItem(user, chosen.getVariant().getId(), qty)
-                    : cartService.addGuestItem(session, chosen.getVariant().getId(), qty);
+                    ? cartService.addItem(user, chosen.variantId(), qty)
+                    : cartService.addGuestItem(session, chosen.variantId(), qty);
             if (!added) {
                 return "Không thêm được \"" + card.get().name() + "\" vào giỏ hàng, sản phẩm có thể vừa hết hàng.";
             }
@@ -208,7 +206,7 @@ public class AiTools {
                 // chon bien the cu the thi lay bien the mac dinh con hang).
                 ProductCard chosen = null;
                 for (ProductCard variantCard : productService.activeVariantCards(productId)) {
-                    Integer stock = variantCard.getVariant().getStockQuantity();
+                    Integer stock = variantCard.stockQuantity();
                     if (stock != null && stock > 0) {
                         chosen = variantCard;
                         break;
@@ -218,7 +216,7 @@ public class AiTools {
                     missing.add(card.get().name());
                     continue;
                 }
-                items.add(new DraftItem(chosen.getVariant().getId(), qty, chosen.displayPrice()));
+                items.add(new DraftItem(chosen.variantId(), qty, chosen.displayPrice()));
             }
             if (items.isEmpty()) {
                 return "Các sản phẩm này hiện đã hết hàng nên chưa soạn được đơn nháp.";

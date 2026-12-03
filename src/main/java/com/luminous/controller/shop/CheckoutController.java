@@ -108,7 +108,7 @@ public class CheckoutController {
                 return "redirect:/cart";
             }
             selectedIds = lines.stream()
-                    .map(l -> l.card().getVariant().getId())
+                    .map(l -> l.card().variantId())
                     .toList();
         } else {
             lines = checkoutService.selectedLines(user, selectedVariantIds);

@@ -21,6 +21,7 @@ import java.time.ZonedDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -93,7 +94,7 @@ public class AiFallbackService {
             ProductCard first = ranked.get(0).card();
             return new FallbackAnswer(
                     "Dưới đây là thông tin tìm được trong shop:\n"
-                            + productLine(first) + "\n" + reviewSummaryText(first.getProduct().getId(), first.name()),
+                            + productLine(first) + "\n" + reviewSummaryText(first.productId(), first.name()),
                     List.of(AiProductView.from(first)), true);
         }
         if (containsAny(normalized, POLICY_WORDS)) {
@@ -287,10 +288,8 @@ public class AiFallbackService {
 
     private String categoryLabel(List<ProductCard> cards) {
         for (ProductCard card : cards) {
-            if (card.getProduct().getCategory() != null
-                    && card.getProduct().getCategory().getName() != null
-                    && !card.getProduct().getCategory().getName().isBlank()) {
-                return card.getProduct().getCategory().getName().toLowerCase();
+            if (card.categoryName() != null && !card.categoryName().isBlank()) {
+                return card.categoryName().toLowerCase();
             }
         }
         return "sản phẩm";
@@ -336,7 +335,7 @@ public class AiFallbackService {
                 missing.add(rest.isBlank() ? part : rest);
                 continue;
             }
-            items.add(new DraftItem(chosen.getVariant().getId(), qty, chosen.displayPrice()));
+            items.add(new DraftItem(chosen.variantId(), qty, chosen.displayPrice()));
             foundCards.add(ranked.get(0).card());
             quantities.add(qty);
         }
@@ -383,8 +382,8 @@ public class AiFallbackService {
     }
 
     private ProductCard firstInStockVariant(ProductCard card) {
-        for (ProductCard variantCard : productService.activeVariantCards(card.getProduct().getId())) {
-            Integer stock = variantCard.getVariant().getStockQuantity();
+        for (ProductCard variantCard : productService.activeVariantCards(card.productId())) {
+            Integer stock = variantCard.stockQuantity();
             if (stock != null && stock > 0) {
                 return variantCard;
             }
@@ -429,8 +428,8 @@ public class AiFallbackService {
         }
         int qty = parseQuantity(message);
         boolean added = user != null
-                ? cartService.addItem(user, chosen.getVariant().getId(), qty)
-                : cartService.addGuestItem(session, chosen.getVariant().getId(), qty);
+                ? cartService.addItem(user, chosen.variantId(), qty)
+                : cartService.addGuestItem(session, chosen.variantId(), qty);
         if (!added) {
             return new FallbackAnswer(
                     "Không thêm được **" + card.name() + "** vào giỏ hàng, sản phẩm có thể vừa hết hàng.",
@@ -519,8 +518,7 @@ public class AiFallbackService {
 
     private String haystackOf(ProductCard card) {
         return AiTextUtils.normalize(card.name() + " " + card.brand()
-                + (card.getProduct().getCategory() != null && card.getProduct().getCategory().getName() != null
-                ? " " + card.getProduct().getCategory().getName() : ""));
+                + (card.categoryName() != null ? " " + card.categoryName() : ""));
     }
 
     private List<ScoredCard> score(List<ProductCard> cards, List<String> keywords) {
@@ -649,12 +647,12 @@ public class AiFallbackService {
         for (ProductCard card : picked) {
             views.add(AiProductView.from(card));
             text.append("\n- ").append(productLine(card));
-            String skin = card.getVariant() != null ? card.getVariant().getSuitableSkinType() : null;
+            String skin = card.suitableSkinType();
             if (skin != null && !skin.isBlank()) {
                 text.append(" - Phù hợp: ").append(skin);
             }
-            if (card.getProduct().getCategory() != null && card.getProduct().getCategory().getName() != null) {
-                text.append(" (").append(card.getProduct().getCategory().getName()).append(")");
+            if (card.categoryName() != null) {
+                text.append(" (").append(card.categoryName()).append(")");
             }
         }
         text.append("\n\nGợi ý chung: bạn chọn theo nhu cầu của mình (công dụng, loại da) và ngân sách. ");
@@ -664,7 +662,7 @@ public class AiFallbackService {
 
     private void addIfNew(List<ProductCard> picked, ProductCard card) {
         for (ProductCard existing : picked) {
-            if (existing.getProduct().getId().equals(card.getProduct().getId())) {
+            if (Objects.equals(existing.productId(), card.productId())) {
                 return;
             }
         }

@@ -110,12 +110,12 @@
      Sao: so thap phan (vd 4.7) + icon sao + so luong danh gia, lay tu Review that.
      Hover: nen xanh la nhat (xem home.css .product-card:hover; the nay chi dung o trang chu, trang chu nap home.css). -->
 <article th:fragment="productCard(card, showSale)" class="product-card">
-  <a class="product-card-link product-card-image-link" th:href="@{/products/{id}(id=${card.product.id})}">
+  <a class="product-card-link product-card-image-link" th:href="@{/products/{id}(id=${card.productId})}">
     <img th:src="${card.getImageUrl()}" th:alt="${card.name()}" loading="lazy"/>
   </a>
   <div class="p-3 d-flex flex-column flex-grow-1">
     <div class="product-brand" th:text="${card.brand()}">THƯƠNG HIỆU</div>
-    <a class="product-card-link product-name" th:href="@{/products/{id}(id=${card.product.id})}" th:text="${card.name()}">Tên sản phẩm</a>
+    <a class="product-card-link product-name" th:href="@{/products/{id}(id=${card.productId})}" th:text="${card.name()}">Tên sản phẩm</a>
     <div class="mt-1">
       <span th:if="${card.getReviewCount() > 0}">
         <span class="rating-number" th:text="${#numbers.formatDecimal(card.getRating(), 1, 1)}">4.7</span>
@@ -133,7 +133,7 @@
 
       <form th:action="@{/cart/add}" method="post">
         <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
-        <input type="hidden" name="variantId" th:value="${card.variant.id}"/>
+        <input type="hidden" name="variantId" th:value="${card.variantId}"/>
         <input type="hidden" name="quantity" value="1"/>
         <button type="submit" class="btn-add-cart" title="Thêm vào giỏ hàng" aria-label="Thêm vào giỏ hàng"><i class="bi bi-cart-plus"></i></button>
       </form>
@@ -145,13 +145,13 @@
 <!-- Gia flash: gia goc gach ngang + gia flash mau cam do; tem % goc tren trai anh;
      thanh tien do: nhan trang thai + % da ban; het luot hoac chua toi gio thi an nut them gio. -->
 <article th:fragment="flashCard(item)" class="product-card flash-card">
-  <a class="product-card-link product-card-image-link flash-card-image" th:href="@{/products/{id}(id=${item.card.product.id})}">
+  <a class="product-card-link product-card-image-link flash-card-image" th:href="@{/products/{id}(id=${item.card.productId})}">
     <img th:src="${item.card.getImageUrl()}" th:alt="${item.card.name()}" loading="lazy"/>
     <span class="flash-discount-badge" th:text="'-' + ${item.discountPercent} + '%'">-30%</span>
   </a>
   <div class="p-3 d-flex flex-column flex-grow-1">
     <div class="product-brand" th:text="${item.card.brand()}">THƯƠNG HIỆU</div>
-    <a class="product-card-link product-name" th:href="@{/products/{id}(id=${item.card.product.id})}" th:text="${item.card.name()}">Tên sản phẩm</a>
+    <a class="product-card-link product-name" th:href="@{/products/{id}(id=${item.card.productId})}" th:text="${item.card.name()}">Tên sản phẩm</a>
     <div class="mt-1">
       <span th:if="${item.card.getReviewCount() > 0}">
         <span class="rating-number" th:text="${#numbers.formatDecimal(item.card.getRating(), 1, 1)}">4.7</span>
@@ -168,7 +168,7 @@
         </div>
         <form th:if="${item.live and !item.soldOut}" th:action="@{/cart/add}" method="post">
           <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
-          <input type="hidden" name="variantId" th:value="${item.card.variant.id}"/>
+          <input type="hidden" name="variantId" th:value="${item.card.variantId}"/>
           <input type="hidden" name="quantity" value="1"/>
           <button type="submit" class="btn-add-cart flash-add-cart" title="Thêm vào giỏ hàng" aria-label="Thêm vào giỏ hàng"><i class="bi bi-cart-plus"></i></button>
         </form>

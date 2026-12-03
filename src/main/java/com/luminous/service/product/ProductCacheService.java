@@ -4,10 +4,6 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.luminous.dto.ProductCard;
 import com.luminous.dto.CachedProduct;
-import com.luminous.model.Category;
-import com.luminous.model.Product;
-import com.luminous.model.ProductMedia;
-import com.luminous.model.ProductVariant;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -18,9 +14,7 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
-import java.time.LocalDateTime;
 import java.security.MessageDigest;
-import java.util.ArrayList;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Objects;
@@ -117,10 +111,10 @@ public class ProductCacheService {
     }
 
     public void putProduct(ProductCard card) {
-        if (card == null || card.getProduct() == null || card.getProduct().getId() == null) {
+        if (card == null || card.productId() == null) {
             return;
         }
-        put(productKey(card.getProduct().getId()), toJson(fromCard(card)));
+        put(productKey(card.productId()), toJson(fromCard(card)));
     }
 
     // ---------- Trang chu ----------
@@ -157,104 +151,34 @@ public class ProductCacheService {
     // ---------- Chuyen doi Card <-> CachedProduct ----------
 
     public CachedProduct fromCard(ProductCard card) {
-        Product p = card.getProduct();
-        ProductVariant v = card.getVariant();
-        List<String> mediaUrls = p.getMedia() == null ? List.of()
-                : p.getMedia().stream()
-                .filter(m -> "IMAGE".equals(m.getMediaType()))
-                .map(m -> m.getThumbnailUrl() != null ? m.getThumbnailUrl() : m.getMediaUrl())
-                .filter(Objects::nonNull).toList();
-        List<BigDecimal> variantPrices = p.getVariants() == null ? List.of()
-                : p.getVariants().stream()
-                .filter(x -> Boolean.TRUE.equals(x.getIsActive()))
-                .map(ProductVariant::displayPrice)
-                .filter(Objects::nonNull).toList();
         return new CachedProduct(
-                p.getId(),
-                v == null ? null : v.getId(),
-                p.getName(),
-                p.getBrand(),
-                p.getCategory() == null ? null : p.getCategory().getId(),
-                p.getCategory() == null ? null : p.getCategory().getName(),
-                v == null ? null : v.getPrice(),
-                v == null ? null : v.getSalePrice(),
-                v == null ? null : v.getStockQuantity(),
+                card.productId(),
+                card.variantId(),
+                card.name(),
+                card.brand(),
+                card.categoryId(),
+                card.categoryName(),
+                card.price(),
+                card.salePrice(),
+                card.stockQuantity(),
                 card.getImageUrl(),
                 card.getRating(),
                 card.getReviewCount(),
                 card.getSoldCount(),
-                p.getDescription(),
-                p.getUsageInstructions(),
-                mediaUrls,
-                variantPrices,
-                p.getCreatedAt() == null ? null : p.getCreatedAt().toString(),
-                v == null ? null : v.getSize(),
-                v == null ? null : v.getShadeName(),
-                card.displayPrice());
+                card.description(),
+                card.usageInstructions(),
+                card.mediaUrls(),
+                card.variantPrices(),
+                card.createdAt() == null ? null : card.createdAt().toString(),
+                card.size(),
+                card.shadeName(),
+                card.displayPrice(),
+                card.videoUrl());
     }
 
-    /**
-     * Dung lai ProductCard tu cache: Product/Variant tach roi (detached),
-     * du truong de cac ham name()/displayPrice()/priceRangeText()/onSale()
-     * cua ProductCard chay nhu binh thuong. Khoang gia lay tu variantPrices.
-     */
+    /** Dung lai ProductCard tu cache: chi tu cac gia tri phang da luu, khong dung entity stub. */
     public ProductCard toCard(CachedProduct c) {
-        Category category = new Category();
-        category.setId(c.categoryId());
-        category.setName(c.categoryName());
-
-        Product product = new Product();
-        product.setId(c.productId());
-        product.setName(c.name());
-        product.setBrand(c.brand());
-        product.setCategory(category);
-        product.setDescription(c.description());
-        product.setUsageInstructions(c.usageInstructions());
-        product.setIsActive(true);
-        product.setCreatedAt(c.createdAt() == null ? null : LocalDateTime.parse(c.createdAt()));
-
-        ProductVariant variant = new ProductVariant();
-        variant.setId(c.variantId());
-        variant.setProduct(product);
-        variant.setPrice(c.price());
-        variant.setSalePrice(c.salePrice());
-        variant.setStockQuantity(c.stockQuantity());
-        variant.setSize(c.size());
-        variant.setShadeName(c.shadeName());
-        variant.setIsActive(true);
-
-        // Cac bien the khac chi de tinh khoang gia: gia hien thi giong nhau
-        // thi chi can 1 dong; dong dau tien luon la bien the that.
-        List<ProductVariant> allVariants = new ArrayList<>();
-        allVariants.add(variant);
-        for (BigDecimal displayPrice : c.variantPrices()) {
-            boolean already = allVariants.stream()
-                    .anyMatch(x -> displayPrice != null && displayPrice.equals(x.displayPrice()));
-            if (!already) {
-                ProductVariant stub = new ProductVariant();
-                stub.setProduct(product);
-                stub.setPrice(displayPrice);
-                stub.setIsActive(true);
-                allVariants.add(stub);
-            }
-        }
-        product.setVariants(allVariants);
-
-        List<ProductMedia> media = new ArrayList<>();
-        int order = 1;
-        for (String url : c.mediaUrls()) {
-            ProductMedia m = new ProductMedia();
-            m.setProduct(product);
-            m.setMediaUrl(url);
-            m.setThumbnailUrl(url);
-            m.setMediaType("IMAGE");
-            m.setDisplayOrder(order++);
-            media.add(m);
-        }
-        product.setMedia(media);
-
-        return new ProductCard(product, variant, c.imageUrl(), c.rating(),
-                c.reviewCount(), c.soldCount(), c.effectivePrice());
+        return ProductCard.fromCached(c);
     }
 
     // ---------- Tac vu Redis (luon bat loi) ----------

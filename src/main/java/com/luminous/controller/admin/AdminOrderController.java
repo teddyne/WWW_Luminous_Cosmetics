@@ -161,10 +161,59 @@ public class AdminOrderController {
             model.addAttribute("returnRequestMedia", returnService.mediaOf(request.getId()));
         });
         model.addAttribute("createdByName", service.createdByName(order.getCreatedBy()));
+        model.addAttribute("editHistory", service.editHistory(id));
+        model.addAttribute("canEditItems", service.canEditItems(id));
         model.addAttribute("printDate", LocalDateTime.now());
         model.addAttribute("print", print);
         model.addAttribute("activeMenu", "orders");
         return "admin/order-detail";
+    }
+
+    /** Doi so luong 1 mon trong don (chi don PENDING chua thanh toan). */
+    @PostMapping("/{id}/items/{detailId}/quantity")
+    public String updateItemQuantity(@PathVariable Integer id,
+                                     @PathVariable Integer detailId,
+                                     @RequestParam int quantity,
+                                     @RequestParam(required = false) Long version,
+                                     @AuthenticationPrincipal CustomUserDetails admin,
+                                     RedirectAttributes redirect) {
+        try {
+            Integer adminId = admin == null ? null : admin.getUser().getId();
+            String adminName = admin == null ? "Quản trị viên" : admin.getUser().getFullName();
+            service.updateItemQuantity(id, detailId, quantity, adminId, adminName, version);
+            redirect.addFlashAttribute("toast", "Đã cập nhật số lượng và tính lại tổng tiền đơn hàng");
+            redirect.addFlashAttribute("toastType", "success");
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            redirect.addFlashAttribute("toast", e.getMessage());
+            redirect.addFlashAttribute("toastType", "error");
+        } catch (OptimisticLockingFailureException | OptimisticLockException e) {
+            redirect.addFlashAttribute("toast", "Đơn hàng đã được xử lý sang trạng thái khác.");
+            redirect.addFlashAttribute("toastType", "error");
+        }
+        return "redirect:/admin/orders/" + id;
+    }
+
+    /** Xoa 1 mon khoi don (chi don PENDING chua thanh toan, don phai con hon 1 mon). */
+    @PostMapping("/{id}/items/{detailId}/delete")
+    public String removeItem(@PathVariable Integer id,
+                             @PathVariable Integer detailId,
+                             @RequestParam(required = false) Long version,
+                             @AuthenticationPrincipal CustomUserDetails admin,
+                             RedirectAttributes redirect) {
+        try {
+            Integer adminId = admin == null ? null : admin.getUser().getId();
+            String adminName = admin == null ? "Quản trị viên" : admin.getUser().getFullName();
+            service.removeItem(id, detailId, adminId, adminName, version);
+            redirect.addFlashAttribute("toast", "Đã xóa mặt hàng khỏi đơn và tính lại tổng tiền");
+            redirect.addFlashAttribute("toastType", "success");
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            redirect.addFlashAttribute("toast", e.getMessage());
+            redirect.addFlashAttribute("toastType", "error");
+        } catch (OptimisticLockingFailureException | OptimisticLockException e) {
+            redirect.addFlashAttribute("toast", "Đơn hàng đã được xử lý sang trạng thái khác.");
+            redirect.addFlashAttribute("toastType", "error");
+        }
+        return "redirect:/admin/orders/" + id;
     }
 
     @PostMapping("/{id}/save-bill")

@@ -10,13 +10,13 @@ public record AiProductView(Integer id, String name, String brand, String imageU
                             double rating, long reviewCount) {
 
     public static AiProductView from(ProductCard card) {
-        Integer stock = card.getVariant() != null ? card.getVariant().getStockQuantity() : null;
+        Integer stock = card.stockQuantity();
         return new AiProductView(
-                card.getProduct().getId(),
+                card.productId(),
                 card.name(),
                 card.brand(),
                 card.getImageUrl(),
-                "/products/" + card.getProduct().getId(),
+                "/products/" + card.productId(),
                 card.price(),
                 card.displayPrice(),
                 card.priceText(),

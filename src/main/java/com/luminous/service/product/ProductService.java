@@ -81,14 +81,14 @@ public class ProductService {
     }
 
     private ProductCard applyFlashPrice(ProductCard card) {
-        if (card == null || card.getVariant() == null || card.getVariant().getId() == null) {
+        if (card == null || card.variantId() == null) {
             return card;
         }
         // Lam moi theo priceMap hien tai (tuoi toi da 30 giay): the lay tu
         // cache Redis co the giu gia flash cu (chuong trinh vua het) hoac
         // thieu gia flash moi (chuong trinh vua bat dau). Khong co flash
         // thi xoa gia hieu luc de ve gia cua bien the (gia sale rieng neu co).
-        return flashSales.flashPrice(card.getVariant().getId())
+        return flashSales.flashPrice(card.variantId())
                 .map(flash -> card.withEffectivePrice(flash.price()))
                 .orElseGet(() -> card.withEffectivePrice(null));
     }
@@ -162,14 +162,7 @@ public class ProductService {
 
     /** URL video dau tien cua san pham (ProductMedia VIDEO), null neu khong co. */
     public String productVideoUrl(ProductCard card) {
-        if (card == null || card.getProduct() == null) {
-            return null;
-        }
-        return card.getProduct().getMedia().stream()
-                .filter(m -> "VIDEO".equals(m.getMediaType()))
-                .map(ProductMedia::getMediaUrl)
-                .filter(url -> url != null && !url.isBlank())
-                .findFirst().orElse(null);
+        return card == null ? null : card.videoUrl();
     }
 
     public List<ProductCard> deals(int limit) {
@@ -244,8 +237,7 @@ public class ProductService {
                         || c.brand().toLowerCase().contains(q.toLowerCase()))
                 .filter(c -> brand == null || brand.isBlank() || c.brand().equalsIgnoreCase(brand))
                 .filter(c -> categoryIds == null || categoryIds.isEmpty()
-                        || (c.getProduct().getCategory() != null
-                        && categoryIds.contains(c.getProduct().getCategory().getId())))
+                        || (c.categoryId() != null && categoryIds.contains(c.categoryId())))
                 .filter(c -> (minPrice == null && maxPrice == null)
                         || hasVariantInPriceRange(c, minPrice, maxPrice))
                 .filter(c -> minRating == null || c.getRating() >= minRating)
@@ -261,7 +253,7 @@ public class ProductService {
         } else if ("best".equals(sort)) {
             result.sort(Comparator.comparingLong(ProductCard::getSoldCount).reversed());
         } else if ("newest".equals(sort)) {
-            result.sort(Comparator.comparing((ProductCard c) -> c.getProduct().getCreatedAt(),
+            result.sort(Comparator.comparing((ProductCard c) -> c.createdAt(),
                     Comparator.nullsLast(Comparator.naturalOrder())).reversed());
         }
         // sort rong/khong hop le: giu nguyen thu tu mac dinh (moi nhat truoc).
@@ -295,9 +287,7 @@ public class ProductService {
     }
 
     private boolean hasVariantInPriceRange(ProductCard card, BigDecimal min, BigDecimal max) {
-        return card.getProduct().getVariants().stream()
-                .filter(v -> Boolean.TRUE.equals(v.getIsActive()))
-                .map(ProductVariant::displayPrice)
+        return card.variantPrices().stream()
                 .filter(Objects::nonNull)
                 .anyMatch(p -> (min == null || p.compareTo(min) >= 0)
                         && (max == null || p.compareTo(max) <= 0));
@@ -361,10 +351,7 @@ public class ProductService {
     public List<String> galleryImages(ProductCard card) {
         LinkedHashSet<String> urls = new LinkedHashSet<>();
         urls.add(card.getImageUrl());
-        Product p = card.getProduct();
-        p.getMedia().stream()
-                .filter(m -> "IMAGE".equals(m.getMediaType()))
-                .map(m -> m.getThumbnailUrl() != null ? m.getThumbnailUrl() : m.getMediaUrl())
+        card.mediaUrls().stream()
                 .filter(Objects::nonNull)
                 .filter(url -> !url.contains("example.com") && !url.contains("images.unsplash.com"))
                 .forEach(urls::add);
@@ -455,8 +442,7 @@ public class ProductService {
                         || c.name().toLowerCase().contains(q.toLowerCase())
                         || c.brand().toLowerCase().contains(q.toLowerCase()))
                 .filter(c -> categoryId == null
-                        || (c.getProduct().getCategory() != null
-                        && categoryId.equals(c.getProduct().getCategory().getId())))
+                        || (c.categoryId() != null && categoryId.equals(c.categoryId())))
                 .collect(Collectors.toList());
     }
 }

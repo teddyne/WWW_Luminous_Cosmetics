@@ -59,39 +59,39 @@
       </div>
 
       <div class="detail-option" th:if="${variants.size() > 1}">
-        <div class="option-label" th:if="${variants[0].variant.shadeName != null and !variants[0].variant.shadeName.isBlank()}">Màu sắc</div>
-        <div class="option-label" th:unless="${variants[0].variant.shadeName != null and !variants[0].variant.shadeName.isBlank()}">Phân loại / Dung tích</div>
+        <div class="option-label" th:if="${variants[0].shadeName != null and !variants[0].shadeName.isBlank()}">Màu sắc</div>
+        <div class="option-label" th:unless="${variants[0].shadeName != null and !variants[0].shadeName.isBlank()}">Phân loại / Dung tích</div>
         <div class="variant-options">
           <button type="button" class="variant-option" th:each="variant, stat : ${variants}"
-                  th:classappend="${variant.variant.id == card.variant.id} ? ' selected' : ''"
-                  th:data-variant-id="${variant.variant.id}"
+                  th:classappend="${variant.variantId == card.variantId} ? ' selected' : ''"
+                  th:data-variant-id="${variant.variantId}"
                   th:data-price="${variant.displayPriceText()}" th:data-old-price="${variant.priceText()}"
                   th:data-sale="${variant.onSale()}" th:data-image="${variant.imageUrl}"
-                  th:data-stock="${variant.variant.stockQuantity}"
-                  th:data-ingredients="${variant.variant.ingredients}"
-                  th:data-skin-type="${variant.variant.suitableSkinType}">
-            <img th:if="${variant.variant.imgUrl != null and !variant.variant.imgUrl.isBlank()}" th:src="${variant.variant.imgUrl}" class="variant-swatch-img" alt=""/>
-            <span th:if="${(variant.variant.imgUrl == null or variant.variant.imgUrl.isBlank()) and variant.variant.hexCode != null and !variant.variant.hexCode.isBlank()}" class="variant-swatch-dot" th:style="'background:' + ${variant.variant.hexCode}"></span>
+                  th:data-stock="${variant.stockQuantity}"
+                  th:data-ingredients="${variant.ingredients}"
+                  th:data-skin-type="${variant.suitableSkinType}">
+            <img th:if="${variant.imgUrl != null and !variant.imgUrl.isBlank()}" th:src="${variant.imgUrl}" class="variant-swatch-img" alt=""/>
+            <span th:if="${(variant.imgUrl == null or variant.imgUrl.isBlank()) and variant.hexCode != null and !variant.hexCode.isBlank()}" class="variant-swatch-dot" th:style="'background:' + ${variant.hexCode}"></span>
             <span th:text="${variant.sizeLabel().isBlank() ? 'Lựa chọn ' + (stat.index + 1) : variant.sizeLabel()}">473ml</span>
           </button>
         </div>
       </div>
 
-      <div class="detail-stock" th:if="${card.variant != null}">
+      <div class="detail-stock" th:if="${card.variantId != null}">
         <span class="stock-dot"></span>
-        <span id="detail-stock-text" th:text="${card.variant.stockQuantity > 0 ? 'Còn ' + card.variant.stockQuantity + ' sản phẩm' : 'Tạm hết hàng'}">Còn hàng</span>
+        <span id="detail-stock-text" th:text="${card.stockQuantity > 0 ? 'Còn ' + card.stockQuantity + ' sản phẩm' : 'Tạm hết hàng'}">Còn hàng</span>
       </div>
 
       <form th:action="@{/cart/add}" method="post" id="add-to-cart-form">
         <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
-        <input type="hidden" name="variantId" id="selected-variant-id" th:value="${card.variant.id}"/>
+        <input type="hidden" name="variantId" id="selected-variant-id" th:value="${card.variantId}"/>
         <div class="detail-quantity">
           <span>Số lượng</span>
           <div class="quantity-control">
             <button type="button" data-quantity-minus aria-label="Giảm số lượng">−</button>
             <input id="quantity" name="quantity" type="number" value="1" min="1" max="99" aria-label="Số lượng"
-                   th:data-stock="${card.variant != null ? card.variant.stockQuantity : 0}"
-                   th:max="${card.variant != null and card.variant.stockQuantity > 0 ? card.variant.stockQuantity : 1}"/>
+                   th:data-stock="${card.variantId != null ? card.stockQuantity : 0}"
+                   th:max="${card.variantId != null and card.stockQuantity > 0 ? card.stockQuantity : 1}"/>
             <button type="button" data-quantity-plus aria-label="Tăng số lượng">+</button>
           </div>
         </div>
@@ -114,10 +114,10 @@
     </button>
     <div class="description-content" id="description-content">
       <!-- Mo ta dang HTML (soan bang TinyMCE): hien nguyen dinh dang + anh chen trong bai. -->
-      <div th:if="${card.product.description != null and !card.product.description.isBlank()}" th:utext="${card.product.description}"></div>
-      <p th:if="${card.product.description == null or card.product.description.isBlank()}" class="text-muted">Thông tin sản phẩm đang được cập nhật.</p>
-      <p id="detail-ingredients" th:style="${card.variant != null and card.variant.ingredients != null and !card.variant.ingredients.isBlank()} ? '' : 'display:none'"><strong>Thành phần:</strong> <span th:text="${card.variant != null ? card.variant.ingredients : ''}"></span></p>
-      <p id="detail-skin-type" th:style="${card.variant != null and card.variant.suitableSkinType != null and !card.variant.suitableSkinType.isBlank()} ? '' : 'display:none'"><strong>Phù hợp:</strong> <span th:text="${card.variant != null ? card.variant.suitableSkinType : ''}"></span></p>
+      <div th:if="${card.description != null and !card.description.isBlank()}" th:utext="${card.description}"></div>
+      <p th:if="${card.description == null or card.description.isBlank()}" class="text-muted">Thông tin sản phẩm đang được cập nhật.</p>
+      <p id="detail-ingredients" th:style="${card.variantId != null and card.ingredients != null and !card.ingredients.isBlank()} ? '' : 'display:none'"><strong>Thành phần:</strong> <span th:text="${card.variantId != null ? card.ingredients : ''}"></span></p>
+      <p id="detail-skin-type" th:style="${card.variantId != null and card.suitableSkinType != null and !card.suitableSkinType.isBlank()} ? '' : 'display:none'"><strong>Phù hợp:</strong> <span th:text="${card.variantId != null ? card.suitableSkinType : ''}"></span></p>
     </div>
   </section>
 
@@ -135,9 +135,9 @@
   </section>
 
   <!-- Huong dan su dung (admin nhap o form san pham). -->
-  <section class="detail-usage" th:if="${card.product.usageInstructions != null and !card.product.usageInstructions.isBlank()}">
+  <section class="detail-usage" th:if="${card.usageInstructions != null and !card.usageInstructions.isBlank()}">
     <h2>HƯỚNG DẪN SỬ DỤNG</h2>
-    <p th:text="${card.product.usageInstructions}"></p>
+    <p th:text="${card.usageInstructions}"></p>
   </section>
 
   <section class="product-reviews" id="reviews" th:if="${reviewSummary != null}">
@@ -150,10 +150,10 @@
       </div>
       <div class="review-filters">
         <a class="review-filter" th:classappend="${selectedRating == null} ? ' active' : ''"
-           th:href="@{/products/{id}(id=${card.product.id})} + '#reviews'">Tất cả</a>
+           th:href="@{/products/{id}(id=${card.productId})} + '#reviews'">Tất cả</a>
         <a class="review-filter" th:each="star : ${#numbers.sequence(5, 1, -1)}"
            th:classappend="${selectedRating == star} ? ' active' : ''"
-           th:href="@{/products/{id}(id=${card.product.id}, rating=${star})} + '#reviews'">
+           th:href="@{/products/{id}(id=${card.productId}, rating=${star})} + '#reviews'">
           <span class="review-stars small"><i th:each="i : ${#numbers.sequence(1, star)}" class="bi bi-star-fill"></i></span>
           <span th:text="'(' + ${reviewSummary.byStar.get(star)} + ')'">(0)</span>
         </a>
@@ -190,16 +190,16 @@
     <!-- Phan trang danh gia. -->
     <nav class="shop-pagination" th:if="${reviews.totalPages > 1}" aria-label="Trang đánh giá">
       <a class="page-link" th:if="${currentReviewPage > 1}"
-         th:href="@{/products/{id}(id=${card.product.id}, rating=${selectedRating}, reviewPage=${currentReviewPage - 1})} + '#reviews'">«</a>
+         th:href="@{/products/{id}(id=${card.productId}, rating=${selectedRating}, reviewPage=${currentReviewPage - 1})} + '#reviews'">«</a>
       <span class="page-link page-link-disabled" th:unless="${currentReviewPage > 1}">«</span>
       <th:block th:each="p : ${#numbers.sequence(reviewPageWindowStart, reviewPageWindowEnd)}">
         <a class="page-link" th:if="${p != currentReviewPage}"
-           th:href="@{/products/{id}(id=${card.product.id}, rating=${selectedRating}, reviewPage=${p})} + '#reviews'"
+           th:href="@{/products/{id}(id=${card.productId}, rating=${selectedRating}, reviewPage=${p})} + '#reviews'"
            th:text="${p}">1</a>
         <span class="page-link page-link-current" th:if="${p == currentReviewPage}" aria-current="page" th:text="${p}">1</span>
       </th:block>
       <a class="page-link" th:if="${currentReviewPage < reviews.totalPages}"
-         th:href="@{/products/{id}(id=${card.product.id}, rating=${selectedRating}, reviewPage=${currentReviewPage + 1})} + '#reviews'">»</a>
+         th:href="@{/products/{id}(id=${card.productId}, rating=${selectedRating}, reviewPage=${currentReviewPage + 1})} + '#reviews'">»</a>
       <span class="page-link page-link-disabled" th:unless="${currentReviewPage < reviews.totalPages}">»</span>
     </nav>
   </section>
@@ -208,16 +208,16 @@
     <div class="section-title-row"><h2>Có thể bạn quan tâm</h2><a th:href="@{/products}">Xem tất cả</a></div>
     <div class="related-grid">
       <article class="related-card" th:each="related : ${relatedProducts}">
-        <a th:href="@{/products/{id}(id=${related.product.id})}" class="related-image"><img th:src="${related.imageUrl}" th:alt="${related.name()}" loading="lazy"/></a>
+        <a th:href="@{/products/{id}(id=${related.productId})}" class="related-image"><img th:src="${related.imageUrl}" th:alt="${related.name()}" loading="lazy"/></a>
         <div class="related-body">
           <div class="related-brand" th:text="${related.brand()}">THƯƠNG HIỆU</div>
-          <a class="related-name" th:href="@{/products/{id}(id=${related.product.id})}" th:text="${related.name()}">Tên sản phẩm</a>
+          <a class="related-name" th:href="@{/products/{id}(id=${related.productId})}" th:text="${related.name()}">Tên sản phẩm</a>
           <div class="related-price" th:text="${related.priceRangeText()}">199.000đ</div>
           <div class="related-rating"><span th:if="${related.reviewCount > 0}" th:text="${#numbers.formatDecimal(related.rating, 1, 1)} + ' ★'"></span><span th:if="${related.reviewCount == 0}" class="text-muted">Chưa có đánh giá</span></div>
         </div>
         <form th:action="@{/cart/add}" method="post">
           <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
-          <input type="hidden" name="variantId" th:value="${related.variant.id}"/>
+          <input type="hidden" name="variantId" th:value="${related.variantId}"/>
           <input type="hidden" name="quantity" value="1"/>
           <button type="submit" class="related-cart" aria-label="Thêm vào giỏ hàng"><i class="bi bi-cart-plus"></i></button>
         </form>

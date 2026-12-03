@@ -39,7 +39,7 @@ public class HomeController {
 
         List<ProductCard> deals = productService.deals(12);
         Set<Integer> dealIds = deals.stream()
-                .map(c -> c.getProduct() != null ? c.getProduct().getId() : null)
+                .map(c -> c.productId())
                 .filter(id -> id != null)
                 .collect(Collectors.toSet());
         List<ProductCard> newest = productService.newestExcluding(dealIds, 12);

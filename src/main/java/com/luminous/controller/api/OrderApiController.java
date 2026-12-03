@@ -10,6 +10,11 @@ import com.luminous.repository.order.OrderRepository;
 import com.luminous.service.admin.AdminOrderService;
 import com.luminous.service.shop.CheckoutService;
 import io.swagger.v3.oas.annotations.Operation;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -47,18 +52,19 @@ public class OrderApiController {
     private final AdminOrderService adminOrders;
 
     public record CreateOrderRequest(
-            List<Integer> selectedVariantIds,
-            Integer addressId,
+            @NotEmpty(message = "Bạn chưa chọn sản phẩm nào để đặt hàng.") List<Integer> selectedVariantIds,
+            @NotNull(message = "Bạn chưa chọn địa chỉ giao hàng.") Integer addressId,
             String deliverySlot,
             String note,
-            Integer usePoints,
-            String paymentMethod,
+            @Min(value = 0, message = "Số điểm sử dụng không được âm.") Integer usePoints,
+            @NotBlank(message = "Bạn chưa chọn phương thức thanh toán.") String paymentMethod,
             String voucherCode,
             String idempotencyKey,
             BigDecimal expectedTotal) {
     }
 
-    public record CancelOrderRequest(String reason) {
+    public record CancelOrderRequest(
+            @NotBlank(message = "Vui lòng nhập lý do hủy đơn hàng.") String reason) {
     }
 
     @Operation(summary = "Dat don tu gio hang", description = "selectedVariantIds: cac bien the da chon trong gio. paymentMethod: COD, MOMO, VNPAY, BANK_TRANSFER. addressId: dia chi da luu cua khach.")
@@ -68,7 +74,7 @@ public class OrderApiController {
             @ApiResponse(responseCode = "409", description = "Trung don (idempotencyKey da dung) hoac kho khong du")
     })
     @PostMapping
-    public ResponseEntity<OrderResponse> createOrder(@RequestBody CreateOrderRequest request,
+    public ResponseEntity<OrderResponse> createOrder(@Valid @RequestBody CreateOrderRequest request,
                                                      Authentication auth) {
         User user = ApiAuth.requireUser(auth);
         if (request == null || request.selectedVariantIds() == null || request.selectedVariantIds().isEmpty()) {
@@ -157,7 +163,7 @@ public class OrderApiController {
     })
     @PostMapping("/{code}/cancel")
     public ResponseEntity<OrderResponse> cancel(@PathVariable String code,
-                                                @RequestBody(required = false) CancelOrderRequest request,
+                                                @Valid @RequestBody(required = false) CancelOrderRequest request,
                                                 Authentication auth) {
         Orders order = ownOrder(code, auth);
         if (order.getStatus() != OrderStatus.PENDING && order.getStatus() != OrderStatus.CONFIRMED) {

@@ -22,8 +22,10 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
+import org.springframework.security.web.AuthenticationEntryPoint;
 import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
 import org.springframework.security.web.savedrequest.SavedRequest;
 import java.io.IOException;
@@ -79,6 +81,13 @@ public class SecurityConfig {
                 .anyRequest().authenticated()
             )
             .csrf(csrf -> csrf.ignoringRequestMatchers("/api/**", "/payment/momo/ipn", "/payment/vnpay/ipn"))
+            // Loi 401/403 o tang Security (chua toi controller nen @RestControllerAdvice
+            // khong bat duoc): /api/** tra JSON {ok:false, error:...} de client/API
+            // hieu duoc; trang web giu hanh vi cu (ve /login hoac 403 mac dinh).
+            .exceptionHandling(ex -> ex
+                    .authenticationEntryPoint(apiAwareEntryPoint())
+                    .accessDeniedHandler(apiAwareDeniedHandler())
+            )
             .formLogin(form -> form
                 .loginPage("/login")
                 .loginProcessingUrl("/login")
@@ -132,6 +141,44 @@ public class SecurityConfig {
             );
         }
         return http.build();
+    }
+
+    /**
+     * Chua dang nhap ma goi API can quyen: /api/** tra JSON 401 thay vi
+     * redirect 302 ve /login (client goi API khong theo duoc redirect);
+     * trang web giu nguyen redirect ve /login.
+     */
+    private AuthenticationEntryPoint apiAwareEntryPoint() {
+        return (HttpServletRequest request, HttpServletResponse response,
+                org.springframework.security.core.AuthenticationException exception) -> {
+            if (request.getRequestURI() != null && request.getRequestURI().startsWith("/api/")) {
+                writeApiError(response, HttpServletResponse.SC_UNAUTHORIZED,
+                        "Bạn cần đăng nhập để thực hiện thao tác này.");
+                return;
+            }
+            response.sendRedirect("/login");
+        };
+    }
+
+    /**
+     * Da dang nhap nhung thieu quyen: /api/** tra JSON 403; trang web tra 403 mac dinh.
+     */
+    private AccessDeniedHandler apiAwareDeniedHandler() {
+        return (HttpServletRequest request, HttpServletResponse response,
+                org.springframework.security.access.AccessDeniedException exception) -> {
+            if (request.getRequestURI() != null && request.getRequestURI().startsWith("/api/")) {
+                writeApiError(response, HttpServletResponse.SC_FORBIDDEN,
+                        "Bạn không có quyền thực hiện thao tác này.");
+                return;
+            }
+            response.sendError(HttpServletResponse.SC_FORBIDDEN);
+        };
+    }
+
+    private void writeApiError(HttpServletResponse response, int status, String message) throws IOException {
+        response.setStatus(status);
+        response.setContentType("application/json;charset=UTF-8");
+        response.getWriter().write("{\"ok\":false,\"error\":\"" + message + "\"}");
     }
 
     /**
