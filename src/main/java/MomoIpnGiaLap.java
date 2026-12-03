@@ -1,4 +1,6 @@
 // MomoIpnGiaLap.java — gui mot IPN gia lap (da ky dung chu ky MoMo) ve shop
+// DAT O THU MUC tools/, KHONG DE TRONG src/main/java (khong phai code cua app,
+// khong duoc bien dich chung voi app). Secret lay tu bien moi truong, KHONG hardcode.
 // de kiem tra luong IPN -> don chuyen sang DA THANH TOAN, khi khong the
 // thanh toan that bang the test (sandbox MoMo tu choi the, loi 1002).
 //
@@ -18,10 +20,16 @@ import java.util.Map;
 import java.util.UUID;
 
 public class MomoIpnGiaLap {
-    private static final String PARTNER_CODE = "MOMOBKUN20180529";
-    private static final String ACCESS_KEY = "klm05TvNBzhg7h7j";
-    private static final String SECRET_KEY = "at67qH6mk8w5Y1nAyMoYKMWACiEi2bsa";
+    private static final String PARTNER_CODE = env("MOMO_PARTNER_CODE");
+    private static final String ACCESS_KEY = env("MOMO_ACCESS_KEY");
+    private static final String SECRET_KEY = env("MOMO_SECRET_KEY");
     private static final String DEFAULT_IPN_URL = "http://localhost:8080/payment/momo/ipn";
+
+    private static String env(String name) {
+        String v = System.getenv(name);
+        if (v == null || v.isBlank()) throw new IllegalStateException("Thieu bien moi truong " + name);
+        return v;
+    }
 
     public static void main(String[] args) throws Exception {
         if (args.length < 2) {

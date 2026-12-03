@@ -436,14 +436,6 @@ public class AdminDashboardService {
         sheet.getPrintSetup().setFitHeight((short) 0);
     }
 
-    private String csv(String value) {
-        if (value == null) {
-            return "";
-        }
-        String text = value.replace("\"", "\"\"");
-        return text.contains(",") || text.contains("\"") || text.contains("\n") ? "\"" + text + "\"" : text;
-    }
-
     private Map<Integer, Long> soldMap() {
         Map<Integer, Long> sold = new HashMap<>();
         for (Object[] row : orderDetails.soldByProduct(OrderStatus.CANCELLED)) {

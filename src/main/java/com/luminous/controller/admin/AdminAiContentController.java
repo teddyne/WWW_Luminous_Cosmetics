@@ -1,6 +1,7 @@
 package com.luminous.controller.admin;
 
 import com.luminous.service.ai.AiAdminContentService;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -41,10 +42,15 @@ public class AdminAiContentController {
                 body.put("usageInstructions", content.usageInstructions());
             }
             return ResponseEntity.ok(body);
-        } catch (IllegalArgumentException | IllegalStateException e) {
+        } catch (IllegalArgumentException e) {
             body.put("ok", false);
             body.put("error", e.getMessage());
             return ResponseEntity.badRequest().body(body);
+        } catch (IllegalStateException e) {
+            // AI chua bat / AI loi: loi phia dich vu, khong phai loi nhap lieu -> 503.
+            body.put("ok", false);
+            body.put("error", e.getMessage());
+            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(body);
         }
     }
 }

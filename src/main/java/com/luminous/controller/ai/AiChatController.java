@@ -1,7 +1,6 @@
 package com.luminous.controller.ai;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.luminous.dto.CartLine;
 import com.luminous.dto.ProductCard;
 import com.luminous.dto.ai.CartAddRequest;
 import com.luminous.dto.ai.ChatRequest;
@@ -22,7 +21,9 @@ import com.luminous.service.product.ProductService;
 import com.luminous.service.shop.CartService;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -56,7 +57,7 @@ public class AiChatController {
     private final ObjectMapper objectMapper;
 
     @PostMapping(value = "/chat", consumes = MediaType.APPLICATION_JSON_VALUE)
-    public ChatResponse chatJson(@RequestBody ChatRequest request, Authentication auth, HttpSession session) {
+    public ResponseEntity<ChatResponse> chatJson(@RequestBody ChatRequest request, Authentication auth, HttpSession session) {
         String message = request == null || request.message() == null ? "" : request.message().trim();
         ImageData image = null;
         try {
@@ -64,19 +65,20 @@ public class AiChatController {
                 image = imageService.downloadFromUrl(request.imageUrl());
             }
         } catch (Exception e) {
-            return ChatResponse.error(e.getMessage());
+            return ResponseEntity.badRequest().body(ChatResponse.error(e.getMessage()));
         }
         ResolvedInput input = resolveInput(message, image);
         if (input.text().isBlank() && input.image() == null) {
-            return ChatResponse.error("Hãy nhập tin nhắn hoặc đính kèm ảnh để trợ lý hỗ trợ bạn.");
+            return ResponseEntity.badRequest()
+                    .body(ChatResponse.error("Hãy nhập tin nhắn hoặc đính kèm ảnh để trợ lý hỗ trợ bạn."));
         }
         ChatReply reply = chatService.processMessage(currentUser(auth), session, input.text(), input.image());
-        return ChatResponse.ok(reply.reply(), reply.products(),
-                toDraftResponse(reply.draft()), reply.fallback());
+        return ResponseEntity.ok(ChatResponse.ok(reply.reply(), reply.products(),
+                toDraftResponse(reply.draft()), reply.fallback()));
     }
 
     @PostMapping(value = "/chat", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ChatResponse chatMultipart(@RequestParam(value = "message", required = false) String message,
+    public ResponseEntity<ChatResponse> chatMultipart(@RequestParam(value = "message", required = false) String message,
                                       @RequestPart(value = "image", required = false) MultipartFile image,
                                       Authentication auth, HttpSession session) {
         String text = message == null ? "" : message.trim();
@@ -86,15 +88,16 @@ public class AiChatController {
                 imageData = imageService.readUpload(image);
             }
         } catch (Exception e) {
-            return ChatResponse.error(e.getMessage());
+            return ResponseEntity.badRequest().body(ChatResponse.error(e.getMessage()));
         }
         ResolvedInput input = resolveInput(text, imageData);
         if (input.text().isBlank() && input.image() == null) {
-            return ChatResponse.error("Hãy nhập tin nhắn hoặc đính kèm ảnh để trợ lý hỗ trợ bạn.");
+            return ResponseEntity.badRequest()
+                    .body(ChatResponse.error("Hãy nhập tin nhắn hoặc đính kèm ảnh để trợ lý hỗ trợ bạn."));
         }
         ChatReply reply = chatService.processMessage(currentUser(auth), session, input.text(), input.image());
-        return ChatResponse.ok(reply.reply(), reply.products(),
-                toDraftResponse(reply.draft()), reply.fallback());
+        return ResponseEntity.ok(ChatResponse.ok(reply.reply(), reply.products(),
+                toDraftResponse(reply.draft()), reply.fallback()));
     }
 
     @PostMapping(value = "/chat/stream", consumes = MediaType.APPLICATION_JSON_VALUE,
@@ -145,7 +148,7 @@ public class AiChatController {
     }
 
     @GetMapping("/history")
-    public Map<String, Object> history(Authentication auth, HttpSession session) {
+    public ResponseEntity<Map<String, Object>> history(Authentication auth, HttpSession session) {
         User user = currentUser(auth);
         Integer userId = user != null ? user.getId() : null;
         List<ChatTurn> turns = historyService.history(userId, session.getId(), 20);
@@ -155,32 +158,32 @@ public class AiChatController {
         Map<String, Object> body = new HashMap<>();
         body.put("ok", true);
         body.put("messages", messages);
-        return body;
+        return ResponseEntity.ok(body);
     }
 
     @GetMapping("/status")
-    public Map<String, Object> status() {
+    public ResponseEntity<Map<String, Object>> status() {
         Map<String, Object> body = new HashMap<>();
         body.put("ok", true);
         body.put("aiEnabled", chatService.isAiEnabled());
         body.put("aiAvailable", chatService.isAiAvailable());
         body.put("mode", chatService.isAiAvailable() ? "gemini" : "fallback");
         body.put("lastError", chatService.getLastGeminiError());
-        return body;
+        return ResponseEntity.ok(body);
     }
 
     @DeleteMapping("/history")
-    public Map<String, Object> clearHistory(Authentication auth, HttpSession session) {
+    public ResponseEntity<Map<String, Object>> clearHistory(Authentication auth, HttpSession session) {
         User user = currentUser(auth);
         Integer userId = user != null ? user.getId() : null;
         historyService.clear(userId, session.getId());
         Map<String, Object> body = new HashMap<>();
         body.put("ok", true);
-        return body;
+        return ResponseEntity.ok(body);
     }
 
     @PostMapping("/reindex")
-    public Map<String, Object> reindex() {
+    public ResponseEntity<Map<String, Object>> reindex() {
         Map<String, Object> body = new HashMap<>();
         try {
             int count = vectorService.rebuildAll();
@@ -190,23 +193,24 @@ public class AiChatController {
         } catch (Exception e) {
             body.put("ok", false);
             body.put("error", e.getMessage());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(body);
         }
-        return body;
+        return ResponseEntity.ok(body);
     }
 
     @PostMapping("/cart/add")
-    public Map<String, Object> addToCart(@RequestBody CartAddRequest request, Authentication auth, HttpSession session) {
+    public ResponseEntity<Map<String, Object>> addToCart(@RequestBody CartAddRequest request, Authentication auth, HttpSession session) {
         Map<String, Object> body = new HashMap<>();
         if (request == null || request.productId() == null) {
             body.put("ok", false);
             body.put("error", "Thiếu sản phẩm cần thêm vào giỏ.");
-            return body;
+            return ResponseEntity.badRequest().body(body);
         }
         Optional<ProductCard> card = productService.detailCard(request.productId());
         if (card.isEmpty()) {
             body.put("ok", false);
             body.put("error", "Không tìm thấy sản phẩm trong shop.");
-            return body;
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(body);
         }
         ProductCard chosen = null;
         for (ProductCard variantCard : productService.activeVariantCards(request.productId())) {
@@ -219,10 +223,10 @@ public class AiChatController {
         if (chosen == null) {
             body.put("ok", false);
             body.put("error", "Sản phẩm \"" + card.get().name() + "\" hiện đã hết hàng.");
-            return body;
+            return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
         }
         User user = currentUser(auth);
-        int qty = Math.max(1, request.quantity());
+        int qty = request.quantity() == null ? 1 : Math.max(1, request.quantity());
         boolean added = user != null
                 ? cartService.addItem(user, chosen.getVariant().getId(), qty)
                 : cartService.addGuestItem(session, chosen.getVariant().getId(), qty);
@@ -232,14 +236,14 @@ public class AiChatController {
             body.put("cartCount", user != null
                     ? cartService.countItems(user)
                     : cartService.countGuestItems(session));
-        } else {
-            body.put("error", "Không thêm được san pham vao gio hang.");
+            return ResponseEntity.ok(body);
         }
-        return body;
+        body.put("error", "Không thêm được san pham vao gio hang.");
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
     }
 
     @GetMapping("/draft/{id}")
-    public Map<String, Object> getDraft(@PathVariable Long id, Authentication auth, HttpSession session) {
+    public ResponseEntity<Map<String, Object>> getDraft(@PathVariable Long id, Authentication auth, HttpSession session) {
         User user = currentUser(auth);
         Integer userId = user != null ? user.getId() : null;
         Optional<DraftView> draft = draftService.findDraft(id, userId, session.getId());
@@ -247,26 +251,33 @@ public class AiChatController {
         if (draft.isEmpty()) {
             body.put("ok", false);
             body.put("error", "Không tìm thấy đơn nháp hoặc đơn nháp đã hết hạn.");
-            return body;
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(body);
         }
         body.put("ok", true);
         body.put("draft", toDraftResponse(draft.get()));
-        return body;
+        return ResponseEntity.ok(body);
     }
 
     @PostMapping("/draft/{id}/confirm")
-    public Map<String, Object> confirmDraft(@PathVariable Long id, Authentication auth, HttpSession session) {
+    public ResponseEntity<Map<String, Object>> confirmDraft(@PathVariable Long id, Authentication auth, HttpSession session) {
         Map<String, Object> body = new HashMap<>();
         try {
             DraftView draft = draftService.confirmDraft(id, currentUser(auth), session);
             body.put("ok", true);
             body.put("draft", toDraftResponse(draft));
             body.put("redirectUrl", "/checkout?draftId=" + id);
+            return ResponseEntity.ok(body);
+        } catch (IllegalStateException e) {
+            body.put("ok", false);
+            body.put("error", e.getMessage());
+            HttpStatus status = e.getMessage() != null && e.getMessage().contains("Không tìm thấy")
+                    ? HttpStatus.NOT_FOUND : HttpStatus.CONFLICT;
+            return ResponseEntity.status(status).body(body);
         } catch (Exception e) {
             body.put("ok", false);
             body.put("error", e.getMessage());
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(body);
         }
-        return body;
     }
 
     private DraftResponse toDraftResponse(DraftView draft) {

@@ -354,20 +354,22 @@ public class AccountController {
             @AuthenticationPrincipal CustomUserDetails details) {
         String phone = newPhone == null ? "" : newPhone.trim();
         if (!phone.matches("^0\\d{9}$")) {
-            return ResponseEntity.ok(Map.of("ok", false,
+            return ResponseEntity.badRequest().body(Map.of("ok", false,
                     "error", "Số điện thoại phải bắt đầu bằng 0 và đủ 10 số"));
         }
         User user = currentUser(details);
         if (phone.equals(user.getPhone())) {
-            return ResponseEntity.ok(Map.of("ok", false, "error", "Đây đã là số điện thoại hiện tại của bạn"));
+            return ResponseEntity.status(409).body(Map.of("ok", false, "error", "Đây đã là số điện thoại hiện tại của bạn"));
         }
         if (users.existsByPhone(phone)) {
-            return ResponseEntity.ok(Map.of("ok", false, "error", "Số điện thoại này đã được đăng ký"));
+            return ResponseEntity.status(409).body(Map.of("ok", false, "error", "Số điện thoại này đã được đăng ký"));
         }
         VerificationService.SendResult result =
                 verification.sendCode(phone, VerificationService.Purpose.CHANGE_PHONE);
         if (!result.ok()) {
-            return ResponseEntity.ok(Map.of("ok", false, "error", result.message()));
+            // Gui lai qua nhanh (cooldown) -> 429; con lai (vd chi gui qua email) -> 400.
+            int status = result.message() != null && result.message().startsWith("Vui lòng đợi") ? 429 : 400;
+            return ResponseEntity.status(status).body(Map.of("ok", false, "error", result.message()));
         }
         return ResponseEntity.ok(Map.of("ok", true, "message", result.message()));
     }

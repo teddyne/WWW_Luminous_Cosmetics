@@ -246,8 +246,4 @@ public class AdminCustomerService {
                 spent == null ? BigDecimal.ZERO : spent,
                 user.getVersion());
     }
-
-    private static String blankToNull(String value) {
-        return value == null || value.isBlank() ? null : value.trim();
-    }
 }

@@ -5,6 +5,7 @@ import com.luminous.service.auth.AuthService;
 import com.luminous.service.auth.VerificationService;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -18,12 +19,6 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * Dang nhap: Spring Security xu ly POST /login (xem SecurityConfig),
- * controller chi hien form. Dang ky: 2 buoc — bam "Gửi mã xác thực" de
- * nhan ma 6 so qua email/SMS, nhap ma vao form roi moi bam Dang ky.
- * AuthService doi ma dung moi tao tai khoan.
- */
 @Controller
 public class AuthController {
     private final AuthService authService;
@@ -44,21 +39,26 @@ public class AuthController {
      */
     @PostMapping("/register/send-code")
     @ResponseBody
-    public Map<String, Object> sendRegisterCode(@RequestParam String identifier) {
+    public ResponseEntity<Map<String, Object>> sendRegisterCode(@RequestParam String identifier) {
         Map<String, Object> body = new HashMap<>();
         try {
             VerificationService.SendResult result = authService.requestRegisterCode(identifier);
             body.put("ok", result.ok());
             if (result.ok()) {
                 body.put("message", result.message());
-            } else {
-                body.put("error", result.message());
+                return ResponseEntity.ok(body);
             }
+            body.put("error", result.message());
+            // Gui lai qua nhanh (cooldown) -> 429; con lai -> 400.
+            int status = result.message() != null && result.message().startsWith("Vui lòng đợi") ? 429 : 400;
+            return ResponseEntity.status(status).body(body);
         } catch (IllegalArgumentException e) {
             body.put("ok", false);
             body.put("error", e.getMessage());
+            // Trung tai khoan -> 409; sai dinh dang -> 400.
+            int status = e.getMessage() != null && e.getMessage().contains("đã được đăng ký") ? 409 : 400;
+            return ResponseEntity.status(status).body(body);
         }
-        return body;
     }
 
     @GetMapping("/register")
