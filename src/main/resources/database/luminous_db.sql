@@ -81,8 +81,7 @@ CREATE TABLE `CartItem` (
     UNIQUE KEY `uq_cartitem` (`cartID`,`variantID`),
     KEY `fk_cartitem_variant` (`variantID`),
     CONSTRAINT `fk_cartitem_cart` FOREIGN KEY (`cartID`) REFERENCES `Cart` (`cartID`) ON DELETE CASCADE ON UPDATE CASCADE,
-    CONSTRAINT `fk_cartitem_variant` FOREIGN KEY (`variantID`) REFERENCES `ProductVariant` (`variantID`) ON DELETE CASCADE ON UPDATE CASCADE,
-    CONSTRAINT `chk_cartitem_qty` CHECK (`quantity` > 0)
+    CONSTRAINT `fk_cartitem_variant` FOREIGN KEY (`variantID`) REFERENCES `ProductVariant` (`variantID`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=52 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 DROP TABLE IF EXISTS `Category`;
@@ -94,8 +93,7 @@ CREATE TABLE `Category` (
     `createdAt` datetime DEFAULT NULL,
     `version` bigint(20) NOT NULL DEFAULT 0,
     PRIMARY KEY (`categoryID`),
-    UNIQUE KEY `categoryName` (`categoryName`),
-    CONSTRAINT `chk_category_status` CHECK (`status` in ('ACTIVE','INACTIVE'))
+    UNIQUE KEY `categoryName` (`categoryName`)
 ) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 DROP TABLE IF EXISTS `FlashSale`;
@@ -115,8 +113,7 @@ CREATE TABLE `FlashSale` (
     `createdAt` datetime NOT NULL DEFAULT current_timestamp(),
     `updatedAt` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
     `version` bigint(20) NOT NULL DEFAULT 0,
-    PRIMARY KEY (`flashSaleID`),
-    CONSTRAINT `chk_flash_sale_time` CHECK (`endAt` > `startAt`)
+    PRIMARY KEY (`flashSaleID`)
 ) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 DROP TABLE IF EXISTS `FlashSaleItem`;
@@ -131,10 +128,7 @@ CREATE TABLE `FlashSaleItem` (
     UNIQUE KEY `uq_flash_item` (`flashSaleID`,`variantID`),
     KEY `fk_flash_item_variant` (`variantID`),
     CONSTRAINT `fk_flash_item_sale` FOREIGN KEY (`flashSaleID`) REFERENCES `FlashSale` (`flashSaleID`),
-    CONSTRAINT `fk_flash_item_variant` FOREIGN KEY (`variantID`) REFERENCES `ProductVariant` (`variantID`),
-    CONSTRAINT `chk_flash_item_percent` CHECK (`discountPercent` between 1 and 99),
-    CONSTRAINT `chk_flash_item_qty` CHECK (`promoQuantity` >= 1),
-    CONSTRAINT `chk_flash_item_max` CHECK (`maxPerCustomer` is null or `maxPerCustomer` >= 1)
+    CONSTRAINT `fk_flash_item_variant` FOREIGN KEY (`variantID`) REFERENCES `ProductVariant` (`variantID`)
 ) ENGINE=InnoDB AUTO_INCREMENT=54 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 DROP TABLE IF EXISTS `IdempotencyKey`;
@@ -181,9 +175,7 @@ CREATE TABLE `OrderDetail` (
     KEY `fk_orderdetail_order` (`orderID`),
     KEY `fk_orderdetail_variant` (`variantID`),
     CONSTRAINT `fk_orderdetail_order` FOREIGN KEY (`orderID`) REFERENCES `Orders` (`orderID`) ON DELETE CASCADE ON UPDATE CASCADE,
-    CONSTRAINT `fk_orderdetail_variant` FOREIGN KEY (`variantID`) REFERENCES `ProductVariant` (`variantID`) ON UPDATE CASCADE,
-    CONSTRAINT `chk_od_qty` CHECK (`quantity` > 0),
-    CONSTRAINT `chk_od_total` CHECK (`totalPrice` = `quantity` * `unitPrice`)
+    CONSTRAINT `fk_orderdetail_variant` FOREIGN KEY (`variantID`) REFERENCES `ProductVariant` (`variantID`) ON UPDATE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=335 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 DROP TABLE IF EXISTS `OrderRefund`;
@@ -222,8 +214,7 @@ CREATE TABLE `OrderVoucher` (
     KEY `fk_ordervoucher_order` (`orderID`),
     CONSTRAINT `fk_ordervoucher_order` FOREIGN KEY (`orderID`) REFERENCES `Orders` (`orderID`) ON UPDATE CASCADE,
     CONSTRAINT `fk_ordervoucher_user` FOREIGN KEY (`userID`) REFERENCES `User` (`userID`) ON UPDATE CASCADE,
-    CONSTRAINT `fk_ordervoucher_voucher` FOREIGN KEY (`voucherID`) REFERENCES `Voucher` (`voucherID`) ON UPDATE CASCADE,
-    CONSTRAINT `chk_ov_amount` CHECK (`discountAmount` >= 0)
+    CONSTRAINT `fk_ordervoucher_voucher` FOREIGN KEY (`voucherID`) REFERENCES `Voucher` (`voucherID`) ON UPDATE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 DROP TABLE IF EXISTS `Orders`;
@@ -260,11 +251,29 @@ CREATE TABLE `Orders` (
     UNIQUE KEY `orderCode` (`orderCode`),
     KEY `idx_orders_user_date` (`userID`,`orderDate`),
     KEY `idx_orders_status` (`status`),
-    CONSTRAINT `fk_orders_user` FOREIGN KEY (`userID`) REFERENCES `User` (`userID`) ON UPDATE CASCADE,
-    CONSTRAINT `chk_orders_money` CHECK (`subtotal` >= 0 and `shippingFee` >= 0 and `discountAmount` >= 0 and `totalAmount` >= 0),
-    CONSTRAINT `chk_orders_points` CHECK (`usedPoints` >= 0),
-    CONSTRAINT `chk_orders_status` CHECK (`status` in ('PENDING','CONFIRMED','SHIPPING','DELIVERED','COMPLETED','CANCELLED','RETURNED'))
+    CONSTRAINT `fk_orders_user` FOREIGN KEY (`userID`) REFERENCES `User` (`userID`) ON UPDATE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=80 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+DROP TABLE IF EXISTS `OrderEditHistory`;
+CREATE TABLE IF NOT EXISTS `OrderEditHistory` (
+    `orderEditID` bigint(20) NOT NULL AUTO_INCREMENT,
+    `orderID` int(11) NOT NULL,
+    `orderDetailID` int(11) DEFAULT NULL,
+    `adminID` int(11) DEFAULT NULL,
+    `adminName` varchar(100) DEFAULT NULL,
+    `action` varchar(30) NOT NULL,
+    `productName` varchar(200) DEFAULT NULL,
+    `oldQuantity` int(11) DEFAULT NULL,
+    `newQuantity` int(11) DEFAULT NULL,
+    `oldTotalAmount` decimal(12,2) DEFAULT NULL,
+    `newTotalAmount` decimal(12,2) DEFAULT NULL,
+    `note` varchar(500) DEFAULT NULL,
+    `createdAt` datetime NOT NULL DEFAULT current_timestamp(),
+    PRIMARY KEY (`orderEditID`),
+    KEY `idx_edit_order` (`orderID`),
+    KEY `idx_edit_created` (`createdAt`),
+    CONSTRAINT `fk_edit_order` FOREIGN KEY (`orderID`) REFERENCES `Orders` (`orderID`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 DROP TABLE IF EXISTS `Payment`;
 CREATE TABLE `Payment` (
@@ -279,10 +288,7 @@ CREATE TABLE `Payment` (
     `changeAmount` decimal(12,2) DEFAULT NULL,
     PRIMARY KEY (`paymentID`),
     KEY `idx_payment_order` (`orderID`),
-    CONSTRAINT `fk_payment_order` FOREIGN KEY (`orderID`) REFERENCES `Orders` (`orderID`) ON UPDATE CASCADE,
-    CONSTRAINT `chk_payment_amount` CHECK (`amount` >= 0),
-    CONSTRAINT `chk_payment_method` CHECK (`paymentMethod` in ('COD','MOMO','VNPAY','BANK_TRANSFER')),
-    CONSTRAINT `chk_payment_status` CHECK (`paymentStatus` in ('PENDING','PAID','FAILED','REFUNDED'))
+    CONSTRAINT `fk_payment_order` FOREIGN KEY (`orderID`) REFERENCES `Orders` (`orderID`) ON UPDATE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=61 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 DROP TABLE IF EXISTS `PointTransaction`;
@@ -299,10 +305,7 @@ CREATE TABLE `PointTransaction` (
     KEY `idx_point_user_date` (`userID`,`createdAt`),
     KEY `fk_point_order` (`orderID`),
     CONSTRAINT `fk_point_order` FOREIGN KEY (`orderID`) REFERENCES `Orders` (`orderID`) ON DELETE SET NULL ON UPDATE CASCADE,
-    CONSTRAINT `fk_point_user` FOREIGN KEY (`userID`) REFERENCES `User` (`userID`) ON UPDATE CASCADE,
-    CONSTRAINT `chk_point_type` CHECK (`type` in ('EARN','SPEND','REFUND','ADJUST')),
-    CONSTRAINT `chk_point_sign` CHECK (`points` <> 0 and (`type` not in ('EARN','REFUND') or `points` > 0) and (`type` <> 'SPEND' or `points` < 0)),
-    CONSTRAINT `chk_point_balance` CHECK (`balanceAfter` >= 0)
+    CONSTRAINT `fk_point_user` FOREIGN KEY (`userID`) REFERENCES `User` (`userID`) ON UPDATE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=57 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 DROP TABLE IF EXISTS `Product`;
@@ -346,8 +349,7 @@ CREATE TABLE `ProductMedia` (
     `altText` varchar(255) DEFAULT NULL,
     PRIMARY KEY (`mediaID`),
     KEY `fk_productmedia_product` (`productID`),
-    CONSTRAINT `fk_productmedia_product` FOREIGN KEY (`productID`) REFERENCES `Product` (`productID`) ON DELETE CASCADE ON UPDATE CASCADE,
-    CONSTRAINT `chk_pmedia_type` CHECK (`mediaType` in ('IMAGE','VIDEO'))
+    CONSTRAINT `fk_productmedia_product` FOREIGN KEY (`productID`) REFERENCES `Product` (`productID`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=64 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 DROP TABLE IF EXISTS `ProductVariant`;
@@ -371,10 +373,7 @@ CREATE TABLE `ProductVariant` (
     UNIQUE KEY `sku` (`sku`),
     UNIQUE KEY `barcode` (`barcode`),
     KEY `fk_variant_product` (`productID`),
-    CONSTRAINT `fk_variant_product` FOREIGN KEY (`productID`) REFERENCES `Product` (`productID`) ON DELETE CASCADE ON UPDATE CASCADE,
-    CONSTRAINT `chk_variant_price` CHECK (`price` > 0),
-    CONSTRAINT `chk_variant_sale` CHECK (`salePrice` is null or `salePrice` > 0 and `salePrice` <= `price`),
-    CONSTRAINT `chk_variant_stock` CHECK (`stockQuantity` >= 0)
+    CONSTRAINT `fk_variant_product` FOREIGN KEY (`productID`) REFERENCES `Product` (`productID`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=40 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 DROP TABLE IF EXISTS `RefundHistory`;
@@ -417,8 +416,7 @@ CREATE TABLE `ReturnRequest` (
     KEY `fk_return_request_order` (`orderID`),
     KEY `fk_return_request_user` (`userID`),
     CONSTRAINT `fk_return_request_order` FOREIGN KEY (`orderID`) REFERENCES `Orders` (`orderID`),
-    CONSTRAINT `fk_return_request_user` FOREIGN KEY (`userID`) REFERENCES `User` (`userID`),
-    CONSTRAINT `chk_return_request_status` CHECK (`status` in ('PENDING','APPROVED','REJECTED','CANCELLED'))
+    CONSTRAINT `fk_return_request_user` FOREIGN KEY (`userID`) REFERENCES `User` (`userID`)
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 DROP TABLE IF EXISTS `ReturnRequestMedia`;
@@ -430,8 +428,7 @@ CREATE TABLE `ReturnRequestMedia` (
     `createdAt` datetime NOT NULL DEFAULT current_timestamp(),
     PRIMARY KEY (`mediaID`),
     KEY `fk_return_media_request` (`requestID`),
-    CONSTRAINT `fk_return_media_request` FOREIGN KEY (`requestID`) REFERENCES `ReturnRequest` (`requestID`) ON DELETE CASCADE,
-    CONSTRAINT `chk_return_media_type` CHECK (`mediaType` in ('IMAGE','VIDEO'))
+    CONSTRAINT `fk_return_media_request` FOREIGN KEY (`requestID`) REFERENCES `ReturnRequest` (`requestID`) ON DELETE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 DROP TABLE IF EXISTS `Review`;
@@ -450,8 +447,7 @@ CREATE TABLE `Review` (
     UNIQUE KEY `orderDetailID` (`orderDetailID`),
     KEY `fk_review_user` (`userID`),
     CONSTRAINT `fk_review_detail` FOREIGN KEY (`orderDetailID`) REFERENCES `OrderDetail` (`orderDetailID`) ON DELETE CASCADE ON UPDATE CASCADE,
-    CONSTRAINT `fk_review_user` FOREIGN KEY (`userID`) REFERENCES `User` (`userID`) ON DELETE CASCADE ON UPDATE CASCADE,
-    CONSTRAINT `chk_review_rating` CHECK (`rating` between 1 and 5)
+    CONSTRAINT `fk_review_user` FOREIGN KEY (`userID`) REFERENCES `User` (`userID`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=291 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 DROP TABLE IF EXISTS `ReviewMedia`;
@@ -463,8 +459,7 @@ CREATE TABLE `ReviewMedia` (
     `createdAt` datetime NOT NULL DEFAULT current_timestamp(),
     PRIMARY KEY (`mediaID`),
     KEY `fk_reviewmedia_review` (`reviewID`),
-    CONSTRAINT `fk_reviewmedia_review` FOREIGN KEY (`reviewID`) REFERENCES `Review` (`reviewID`) ON DELETE CASCADE ON UPDATE CASCADE,
-    CONSTRAINT `chk_rmedia_type` CHECK (`mediaType` in ('IMAGE','VIDEO'))
+    CONSTRAINT `fk_reviewmedia_review` FOREIGN KEY (`reviewID`) REFERENCES `Review` (`reviewID`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 DROP TABLE IF EXISTS `Role`;
@@ -490,7 +485,7 @@ CREATE TABLE `SkinQuiz` (
     `quizID` int(11) NOT NULL AUTO_INCREMENT,
     `title` varchar(200) NOT NULL,
     `description` text DEFAULT NULL,
-    `questions` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL CHECK (json_valid(`questions`)),
+    `questions` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
     `isActive` tinyint(1) NOT NULL DEFAULT 1,
     `createdAt` datetime NOT NULL DEFAULT current_timestamp(),
     PRIMARY KEY (`quizID`)
@@ -503,14 +498,13 @@ CREATE TABLE `SkinQuizResult` (
     `quizID` int(11) NOT NULL,
     `skinType` varchar(50) NOT NULL,
     `skincareAdvice` text DEFAULT NULL,
-    `suitableProducts` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`suitableProducts`)),
+    `suitableProducts` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL,
     `completedAt` datetime NOT NULL DEFAULT current_timestamp(),
     PRIMARY KEY (`resultID`),
     KEY `fk_quizres_user` (`userID`),
     KEY `fk_quizres_quiz` (`quizID`),
     CONSTRAINT `fk_quizres_quiz` FOREIGN KEY (`quizID`) REFERENCES `SkinQuiz` (`quizID`) ON DELETE CASCADE ON UPDATE CASCADE,
-    CONSTRAINT `fk_quizres_user` FOREIGN KEY (`userID`) REFERENCES `User` (`userID`) ON DELETE CASCADE ON UPDATE CASCADE,
-    CONSTRAINT `chk_quizres_type` CHECK (`skinType` in ('OILY','DRY','COMBINATION','NORMAL','SENSITIVE'))
+    CONSTRAINT `fk_quizres_user` FOREIGN KEY (`userID`) REFERENCES `User` (`userID`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 DROP TABLE IF EXISTS `SkinRoutine`;
@@ -528,9 +522,7 @@ CREATE TABLE `SkinRoutine` (
     UNIQUE KEY `userID` (`userID`),
     KEY `fk_routine_quiz` (`quizID`),
     CONSTRAINT `fk_routine_quiz` FOREIGN KEY (`quizID`) REFERENCES `SkinQuiz` (`quizID`) ON DELETE CASCADE ON UPDATE CASCADE,
-    CONSTRAINT `fk_routine_user` FOREIGN KEY (`userID`) REFERENCES `User` (`userID`) ON DELETE CASCADE ON UPDATE CASCADE,
-    CONSTRAINT `chk_routine_type` CHECK (`skinType` in ('OILY','DRY','COMBINATION','NORMAL','SENSITIVE')),
-    CONSTRAINT `chk_routine_budget` CHECK (`budget` in ('TIET_KIEM','CAN_BANG','CAO_CAP','KHONG_GIOI_HAN'))
+    CONSTRAINT `fk_routine_user` FOREIGN KEY (`userID`) REFERENCES `User` (`userID`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 DROP TABLE IF EXISTS `User`;
@@ -559,8 +551,7 @@ CREATE TABLE `User` (
     UNIQUE KEY `phone` (`phone`),
     UNIQUE KEY `googleProviderId` (`googleProviderId`),
     KEY `fk_user_role` (`roleID`),
-    CONSTRAINT `fk_user_role` FOREIGN KEY (`roleID`) REFERENCES `Role` (`roleID`) ON UPDATE CASCADE,
-    CONSTRAINT `chk_user_point` CHECK (`pointBalance` >= 0)
+    CONSTRAINT `fk_user_role` FOREIGN KEY (`roleID`) REFERENCES `Role` (`roleID`) ON UPDATE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=24 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 DROP TABLE IF EXISTS `Voucher`;
@@ -587,12 +578,7 @@ CREATE TABLE `Voucher` (
     UNIQUE KEY `voucherCode` (`voucherCode`),
     KEY `idx_voucher_dates` (`startDate`,`endDate`),
     KEY `fk_voucher_type` (`voucherTypeID`),
-    CONSTRAINT `fk_voucher_type` FOREIGN KEY (`voucherTypeID`) REFERENCES `VoucherType` (`voucherTypeID`) ON UPDATE CASCADE,
-    CONSTRAINT `chk_voucher_type` CHECK (`discountType` in ('FIXED_AMOUNT','PERCENTAGE')),
-    CONSTRAINT `chk_voucher_value` CHECK (`discountValue` > 0 and (`discountType` <> 'PERCENTAGE' or `discountValue` <= 100)),
-    CONSTRAINT `chk_voucher_date` CHECK (`endDate` > `startDate`),
-    CONSTRAINT `chk_voucher_usage` CHECK (`usageLimit` > 0 and `usedCount` >= 0 and `usedCount` <= `usageLimit`),
-    CONSTRAINT `chk_voucher_scope_type` CHECK (`scopeType` in ('ALL','CATEGORY','PRODUCT'))
+    CONSTRAINT `fk_voucher_type` FOREIGN KEY (`voucherTypeID`) REFERENCES `VoucherType` (`voucherTypeID`) ON UPDATE CASCADE
 ) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 DROP TABLE IF EXISTS `VoucherCategory`;
