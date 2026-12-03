@@ -21,6 +21,10 @@ import com.luminous.service.product.ProductService;
 import com.luminous.service.shop.CartService;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -45,6 +49,7 @@ import java.util.Optional;
 @RestController
 @RequestMapping("/api/ai")
 @RequiredArgsConstructor
+@Tag(name = "AI Chat", description = "Tro ly AI: chat, lich su, them gio hang, don nhap")
 public class AiChatController {
 
     private final AiChatService chatService;
@@ -56,6 +61,11 @@ public class AiChatController {
     private final CartService cartService;
     private final ObjectMapper objectMapper;
 
+    @Operation(summary = "Chat voi tro ly AI (JSON)", description = "Tin nhan trong hoac anh loi: 400. Thanh cong: 200 kem ChatResponse.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Tra loi thanh cong"),
+            @ApiResponse(responseCode = "400", description = "Thieu tin nhan/anh hoac anh loi")
+    })
     @PostMapping(value = "/chat", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<ChatResponse> chatJson(@RequestBody ChatRequest request, Authentication auth, HttpSession session) {
         String message = request == null || request.message() == null ? "" : request.message().trim();
@@ -77,6 +87,7 @@ public class AiChatController {
                 toDraftResponse(reply.draft()), reply.fallback()));
     }
 
+    @Operation(summary = "Chat voi tro ly AI (multipart, kem anh upload)")
     @PostMapping(value = "/chat", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ChatResponse> chatMultipart(@RequestParam(value = "message", required = false) String message,
                                       @RequestPart(value = "image", required = false) MultipartFile image,
@@ -147,6 +158,7 @@ public class AiChatController {
         emitter.complete();
     }
 
+    @Operation(summary = "Lay lich su chat (20 tin gan nhat)")
     @GetMapping("/history")
     public ResponseEntity<Map<String, Object>> history(Authentication auth, HttpSession session) {
         User user = currentUser(auth);
@@ -161,6 +173,7 @@ public class AiChatController {
         return ResponseEntity.ok(body);
     }
 
+    @Operation(summary = "Trang thai AI (bat/tat, gemini hay fallback)")
     @GetMapping("/status")
     public ResponseEntity<Map<String, Object>> status() {
         Map<String, Object> body = new HashMap<>();
@@ -172,6 +185,7 @@ public class AiChatController {
         return ResponseEntity.ok(body);
     }
 
+    @Operation(summary = "Xoa lich su chat")
     @DeleteMapping("/history")
     public ResponseEntity<Map<String, Object>> clearHistory(Authentication auth, HttpSession session) {
         User user = currentUser(auth);
@@ -182,6 +196,8 @@ public class AiChatController {
         return ResponseEntity.ok(body);
     }
 
+    @Operation(summary = "Reindex tai lieu AI (ADMIN)", description = "Loi reindex: 500.")
+    @ApiResponse(responseCode = "500", description = "Reindex that bai")
     @PostMapping("/reindex")
     public ResponseEntity<Map<String, Object>> reindex() {
         Map<String, Object> body = new HashMap<>();
@@ -198,6 +214,13 @@ public class AiChatController {
         return ResponseEntity.ok(body);
     }
 
+    @Operation(summary = "Them san pham vao gio qua AI", description = "Thieu productId: 400. Khong tim thay SP: 404. Het hang: 409. quantity vang thi mac dinh 1.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Them vao gio thanh cong"),
+            @ApiResponse(responseCode = "400", description = "Thieu productId"),
+            @ApiResponse(responseCode = "404", description = "Khong tim thay san pham"),
+            @ApiResponse(responseCode = "409", description = "San pham het hang")
+    })
     @PostMapping("/cart/add")
     public ResponseEntity<Map<String, Object>> addToCart(@RequestBody CartAddRequest request, Authentication auth, HttpSession session) {
         Map<String, Object> body = new HashMap<>();
@@ -242,6 +265,8 @@ public class AiChatController {
         return ResponseEntity.status(HttpStatus.CONFLICT).body(body);
     }
 
+    @Operation(summary = "Lay don nhap theo id", description = "Khong thay hoac het han: 404.")
+    @ApiResponse(responseCode = "404", description = "Khong tim thay don nhap")
     @GetMapping("/draft/{id}")
     public ResponseEntity<Map<String, Object>> getDraft(@PathVariable Long id, Authentication auth, HttpSession session) {
         User user = currentUser(auth);
@@ -258,6 +283,12 @@ public class AiChatController {
         return ResponseEntity.ok(body);
     }
 
+    @Operation(summary = "Xac nhan don nhap, mo trang thanh toan", description = "Khong thay: 404. Het han/khong con hieu luc: 409.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Mo duoc trang thanh toan"),
+            @ApiResponse(responseCode = "404", description = "Khong tim thay don nhap"),
+            @ApiResponse(responseCode = "409", description = "Don nhap het han")
+    })
     @PostMapping("/draft/{id}/confirm")
     public ResponseEntity<Map<String, Object>> confirmDraft(@PathVariable Long id, Authentication auth, HttpSession session) {
         Map<String, Object> body = new HashMap<>();

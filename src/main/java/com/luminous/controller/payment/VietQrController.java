@@ -13,10 +13,13 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 
+@Tag(name = "Payments", description = "Thanh toan: QR VietQR")
 @Controller
 public class VietQrController {
 
@@ -58,6 +61,7 @@ public class VietQrController {
     }
 
     /** Anh PNG cua ma QR. */
+    @Operation(summary = "Anh QR VietQR cua don hang", description = "Can dang nhap. Tra ve anh QR theo ma don. Chua cau hinh ngan hang thi bao loi.")
     @GetMapping("/payment/vietqr/qr")
     public ResponseEntity<byte[]> vietqrImage(Authentication auth, @RequestParam String orderCode) {
         User user = currentUser(auth);

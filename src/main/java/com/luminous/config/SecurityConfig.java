@@ -61,7 +61,8 @@ public class SecurityConfig {
                         "/cart", "/cart/**",
                         "/payment/vnpay/return", "/payment/vnpay/ipn",
                         "/payment/momo/return", "/payment/momo/ipn",
-                        "/api/ai/chat", "/api/ai/chat/stream", "/api/ai/history", "/api/ai/status", "/api/ai/cart/add", "/api/ai/draft/**"
+                        "/api/ai/chat", "/api/ai/chat/stream", "/api/ai/history", "/api/ai/status", "/api/ai/cart/add", "/api/ai/draft/**",
+                        "/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**"
                 ).permitAll()
                 .requestMatchers("/api/ai/reindex").hasRole("ADMIN")
                 .requestMatchers("/admin/**").hasRole("ADMIN")

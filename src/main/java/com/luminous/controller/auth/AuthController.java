@@ -5,6 +5,10 @@ import com.luminous.service.auth.AuthService;
 import com.luminous.service.auth.VerificationService;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -19,6 +23,13 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * Dang nhap: Spring Security xu ly POST /login (xem SecurityConfig),
+ * controller chi hien form. Dang ky: 2 buoc — bam "Gửi mã xác thực" de
+ * nhan ma 6 so qua email/SMS, nhap ma vao form roi moi bam Dang ky.
+ * AuthService doi ma dung moi tao tai khoan.
+ */
+@Tag(name = "Authentication", description = "Dang ky, gui ma xac thuc OTP")
 @Controller
 public class AuthController {
     private final AuthService authService;
@@ -37,6 +48,14 @@ public class AuthController {
      * Kiem tra dinh dang + trung tai khoan truoc khi gui de khong gui
      * ma toi dia chi sai hoac da co tai khoan.
      */
+    @Operation(summary = "Gui ma xac thuc dang ky", description = "Can CSRF token khi goi tu trinh duyet (403 neu thieu). Sai dinh dang: 400. Email/SDT da dang ky: 409. Gui lai qua nhanh: 429.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Da gui ma"),
+            @ApiResponse(responseCode = "400", description = "Sai dinh dang email/SDT"),
+            @ApiResponse(responseCode = "409", description = "Email/SDT da dang ky"),
+            @ApiResponse(responseCode = "429", description = "Gui lai qua nhanh"),
+            @ApiResponse(responseCode = "403", description = "Thieu CSRF token")
+    })
     @PostMapping("/register/send-code")
     @ResponseBody
     public ResponseEntity<Map<String, Object>> sendRegisterCode(@RequestParam String identifier) {

@@ -1,6 +1,10 @@
 package com.luminous.controller.admin;
 
 import com.luminous.service.ai.AiAdminContentService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -13,6 +17,7 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/admin/products")
+@Tag(name = "Admin - AI Content", description = "Viet noi dung san pham bang AI (ADMIN)")
 public class AdminAiContentController {
 
     private final AiAdminContentService aiAdminContentService;
@@ -26,6 +31,12 @@ public class AdminAiContentController {
                                   String size, String price,
                                   String currentDescription, String currentUsageInstructions) {}
 
+    @Operation(summary = "Viet noi dung san pham bang AI", description = "Nhap sai: 400. AI chua bat / AI loi: 503.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Viet noi dung thanh cong"),
+            @ApiResponse(responseCode = "400", description = "Thieu ten san pham hoac che do sai"),
+            @ApiResponse(responseCode = "503", description = "AI chua bat hoac AI loi")
+    })
     @PostMapping("/ai-content")
     public ResponseEntity<Map<String, Object>> generate(@RequestBody GenerateRequest request) {
         Map<String, Object> body = new HashMap<>();

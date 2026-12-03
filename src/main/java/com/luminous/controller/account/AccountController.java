@@ -45,6 +45,10 @@ import com.luminous.service.skinquiz.SkinQuizService;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
 import org.springframework.dao.DataIntegrityViolationException;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -72,6 +76,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+@Tag(name = "Account", description = "Tai khoan: doi so dien thoai bang OTP")
 @Controller
 @RequestMapping("/account")
 public class AccountController {
@@ -347,6 +352,13 @@ public class AccountController {
     // ---------- Doi so dien thoai (xac thuc bang ma OTP gui toi so moi) ----------
 
     /** Gui ma 6 so toi so dien thoai moi (tra ve JSON cho nut "Gui ma" o trang Ho so). */
+    @Operation(summary = "Gui ma OTP doi so dien thoai", description = "Can dang nhap + CSRF token. Sai dinh dang: 400. Trung so: 409. Gui lai qua nhanh: 429.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Da gui ma"),
+            @ApiResponse(responseCode = "400", description = "Sai dinh dang so dien thoai"),
+            @ApiResponse(responseCode = "409", description = "So dien thoai da ton tai"),
+            @ApiResponse(responseCode = "429", description = "Gui lai qua nhanh")
+    })
     @PostMapping("/profile/phone/send-code")
     @ResponseBody
     public ResponseEntity<Map<String, Object>> sendPhoneChangeCode(

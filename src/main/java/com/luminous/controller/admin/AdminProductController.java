@@ -14,6 +14,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
@@ -22,6 +24,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.util.List;
 import java.util.Map;
 
+@Tag(name = "Admin - Products", description = "Quan ly san pham (ADMIN) — chi endpoint JSON upload anh hien trong Swagger, cac trang quan ly la Thymeleaf")
 @Controller
 @RequestMapping("/admin/products")
 public class AdminProductController {
@@ -75,6 +78,7 @@ public class AdminProductController {
     }
 
     /** Upload anh chen trong mo ta (TinyMCE): tra ve {"location": "/uploads/editor/..."} */
+    @Operation(summary = "Upload anh chen trong mo ta (TinyMCE)", description = "ADMIN. Tra ve {location: /uploads/editor/...}. File sai: 400.")
     @PostMapping("/upload-image")
     @ResponseBody
     public ResponseEntity<Map<String, String>> uploadEditorImage(

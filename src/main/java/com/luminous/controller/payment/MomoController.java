@@ -16,6 +16,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.ResponseBody;
 
 import java.math.BigDecimal;
@@ -26,6 +28,7 @@ import java.util.Map;
  * Nhan ket qua tu MoMo sandbox: Return URL (trinh duyet quay ve, GET) +
  * IPN (MoMo goi ngam server-to-server, POST JSON).
  */
+@Tag(name = "Payments", description = "Thanh toan: IPN tu cong thanh toan")
 @Controller
 public class MomoController {
 
@@ -74,6 +77,7 @@ public class MomoController {
     /**
      * MoMo goi ngam (server-to-server) de bao ket qua, body JSON
      */
+    @Operation(summary = "IPN MoMo (cong thanh toan goi)", description = "CHI MoMo goi ngam (server-to-server). Khong goi tay tu Swagger: tra 200 kem resultCode trong body theo dac ta MoMo, khong phai ma HTTP loi.")
     @PostMapping("/payment/momo/ipn")
     @ResponseBody
     public Map<String, Object> momoIpn(@RequestBody Map<String, Object> body) {

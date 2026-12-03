@@ -13,6 +13,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.web.bind.annotation.ResponseBody;
 
 import java.math.BigDecimal;
@@ -29,6 +31,7 @@ import java.util.Map;
  * (IPN can URL cong khai, vd ngrok, cau hinh tren trang quan tri merchant).
  * Trang thai don (PENDING) khong doi: tien PAID, don van cho shop xac nhan.
  */
+@Tag(name = "Payments", description = "Thanh toan: IPN tu cong thanh toan")
 @Controller
 public class VnpayController {
 
@@ -83,6 +86,7 @@ public class VnpayController {
      * 02 = don da xac nhan roi; 04 = sai so tien; 97 = sai chu ky; 99 = loi khac.
      * VNPay se goi lai IPN neu nhan ve ma khac 00.
      */
+    @Operation(summary = "IPN VNPay (cong thanh toan goi)", description = "CHI VNPay goi ngam. Khong goi tay tu Swagger: tra 200 kem RspCode trong body theo dac ta VNPay.")
     @GetMapping("/payment/vnpay/ipn")
     @ResponseBody
     public Map<String, String> vnpayIpn(@RequestParam Map<String, String> params) {
