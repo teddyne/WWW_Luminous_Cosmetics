@@ -81,7 +81,7 @@ Redis chỉ làm cache sản phẩm (cache-aside, TTL 300 giây): lần đầu m
 
 ## Cách 2 — Không dùng Docker
 
-Cài MariaDB và Redis trực tiếp trên máy. Chạy file SQL bằng MySQL client hoặc MySQL Workbench/DBeaver: kết nối tới MariaDB rồi import `src/main/resources/database/luminous_db.sql` (file tự tạo database, không cần tạo tay). Lưu ý: MariaDB cài trực tiếp thường chạy cổng `3306`, trong khi `application.properties` đang trỏ `3307` — hoặc đổi cổng MariaDB thành `3307`, hoặc sửa `spring.datasource.url` trong `application.properties` thành `3306`. Redis cài trực tiếp chạy mặc định ở `6379`, không cần sửa gì.
+Cài MariaDB và Redis trực tiếp trên máy. Chạy file SQL bằng MySQL client hoặc MySQL Workbench/DBeaver: kết nối tới MariaDB rồi import `src/main/resources/database/luminous_db.sql` (file tự tạo database, không cần tạo tay). 
 
 ## Cách 3 — Chạy cả app trong Docker
 
