@@ -62,9 +62,15 @@ public class SecurityConfig {
                         "/payment/vnpay/return", "/payment/vnpay/ipn",
                         "/payment/momo/return", "/payment/momo/ipn",
                         "/api/ai/chat", "/api/ai/chat/stream", "/api/ai/history", "/api/ai/status", "/api/ai/cart/add", "/api/ai/draft/**",
+                        "/api/products/**", "/api/categories/**", "/api/vouchers/**", "/api/flash-sales/**",
+                        "/api/cart/**",
                         "/v3/api-docs", "/v3/api-docs/**", "/swagger-ui.html", "/swagger-ui/**"
                 ).permitAll()
                 .requestMatchers("/api/ai/reindex").hasRole("ADMIN")
+                .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                // /api/cart/** mo cho ca khach (guest cart theo session, giong trang /cart tren web);
+                // chi /api/orders/** moi yeu cau dang nhap.
+                .requestMatchers("/api/orders/**").hasAnyRole("CUSTOMER", "ADMIN")
                 .requestMatchers("/admin/**").hasRole("ADMIN")
                 .requestMatchers("/orders", "/orders/**",
                         "/account", "/account/**", "/checkout", "/checkout/**",
@@ -72,7 +78,7 @@ public class SecurityConfig {
                     .hasAnyRole("CUSTOMER", "ADMIN")
                 .anyRequest().authenticated()
             )
-            .csrf(csrf -> csrf.ignoringRequestMatchers("/api/ai/**", "/payment/momo/ipn"))
+            .csrf(csrf -> csrf.ignoringRequestMatchers("/api/**", "/payment/momo/ipn", "/payment/vnpay/ipn"))
             .formLogin(form -> form
                 .loginPage("/login")
                 .loginProcessingUrl("/login")
