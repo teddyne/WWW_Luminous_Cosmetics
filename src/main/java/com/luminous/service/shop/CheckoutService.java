@@ -30,6 +30,8 @@ import com.luminous.service.ai.AiOrderDraftService;
 import com.luminous.service.flashsale.FlashSaleService;
 import com.luminous.service.notification.NotificationService;
 import com.luminous.service.product.ProductCacheService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -45,6 +47,8 @@ import java.util.stream.Collectors;
 @Service
 @Transactional
 public class CheckoutService {
+
+    private static final Logger log = LoggerFactory.getLogger(CheckoutService.class);
 
     /** Phi van chuyen co dinh cho moi don (chua co bang phi theo khu vuc). */
     public static final BigDecimal SHIPPING_FEE = new BigDecimal("30000");
@@ -67,6 +71,7 @@ public class CheckoutService {
     private final FlashSaleService flashSales;
     private final ShopSettingsService settings;
     private final AiOrderDraftService draftService;
+    private final OrderConfirmationMailService orderMail;
 
     public CheckoutService(CartService cartService,
                            CartRepository carts,
@@ -85,7 +90,8 @@ public class CheckoutService {
                            ProductCacheService productCache,
                            FlashSaleService flashSales,
                            ShopSettingsService settings,
-                           AiOrderDraftService draftService) {
+                           AiOrderDraftService draftService,
+                           OrderConfirmationMailService orderMail) {
         this.cartService = cartService;
         this.carts = carts;
         this.cartItems = cartItems;
@@ -104,6 +110,7 @@ public class CheckoutService {
         this.flashSales = flashSales;
         this.settings = settings;
         this.draftService = draftService;
+        this.orderMail = orderMail;
     }
 
     /** Phi van chuyen lay tu Cai dat > Van chuyen (mac dinh 30.000đ). */
@@ -525,6 +532,15 @@ public class CheckoutService {
                         + com.luminous.dto.Vnd.format(order.getTotalAmount())
                         + "). Mở chi tiết đơn để xác nhận.",
                 "/admin/orders/" + order.getId());
+
+        // Email xac nhan cho khach: chi la thong bao phu, don da luu xong.
+        // Gui loi (mat SMTP, mail loi) khong duoc phep rollback don hay
+        // chan trang success, nen bat het loi o day.
+        try {
+            orderMail.sendOrderConfirmation(user, order, selected, method);
+        } catch (Exception e) {
+            log.warn("Khong gui duoc email xac nhan cho don {}: {}", order.getOrderCode(), e.getMessage());
+        }
 
         // Ton kho vua doi -> xoa cache danh sach san pham (best-effort).
         productCache.evictAll();
