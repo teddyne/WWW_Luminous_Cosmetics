@@ -1,0 +1,2012 @@
+{
+  "info": {
+    "_postman_id": "69607d00-0e3e-4466-87b2-a8d6a34d15f0",
+    "name": "LUMINOUS API Testing",
+    "description": "### Welcome to Postman! This is your first collection. \n\nCollections are your starting point for building and testing APIs. You can use this one to:\n\n• Group related requests\n• Test your API in real-world scenarios\n• Document and share your requests\n\nUpdate the name and overview whenever you’re ready to make it yours.\n\n[Learn more about Postman Collections.](https://learning.postman.com/docs/collections/collections-overview/)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "58023161",
+    "_collection_link": "https://go.postman.co/collection/58023161-69607d00-0e3e-4466-87b2-a8d6a34d15f0?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "01. Products",
+      "item": [
+        {
+          "name": "200 PR03 Product Detail",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "",
+                  "pm.test(\"Product detail is valid\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.id).to.be.a(\"number\");",
+                  "    pm.expect(data.name).to.be.a(\"string\");",
+                  "    pm.expect(data.variants).to.be.an(\"array\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/api/products/1",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "products",
+                "1"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "404 PR04 Product Not Found",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "",
+                  "pm.test(\"Product not found error\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.ok).to.eql(false);",
+                  "    pm.expect(data.error).to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/api/products/2147483647",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "products",
+                "2147483647"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "200 PR01 Get Products",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "",
+                  "pm.test(\"Product list is valid\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.content).to.be.an(\"array\");",
+                  "    pm.expect(data.totalElements).to.be.a(\"number\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/api/products",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "products"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "200 PR02 Search No Result",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "",
+                  "pm.test(\"No matching products found\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.content).to.be.an(\"array\");",
+                  "    pm.expect(data.content).to.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/api/products?q=zz_not_found_999xyz",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "zz_not_found_999xyz"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "200 PR05 Related Products",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "",
+                  "pm.test(\"Related products list is valid\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data).to.be.an(\"array\");",
+                  "});",
+                  "",
+                  "pm.test(\"Related products do not include current product\", function () {",
+                  "    const data = pm.response.json();",
+                  "    const productId = Number(",
+                  "        pm.request.url.path[2]",
+                  "    );",
+                  "",
+                  "    data.forEach(function (item) {",
+                  "        pm.expect(item.id).not.to.eql(productId);",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/api/products/1/related",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "products",
+                "1",
+                "related"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "200 PR06 Product Deals",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "",
+                  "pm.test(\"Product deals list is valid\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data).to.be.an(\"array\");",
+                  "});",
+                  "",
+                  "pm.test(\"All products are on sale\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    data.forEach(function (item) {",
+                  "        pm.expect(item.onSale).to.eql(true);",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/api/products/deals",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "products",
+                "deals"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "02. Categories",
+      "item": [
+        {
+          "name": "200 CAT01 Get Categories",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "",
+                  "pm.test(\"Category list is valid\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data).to.be.an(\"array\");",
+                  "",
+                  "    data.forEach(function (item) {",
+                  "        pm.expect(item.id).to.be.a(\"number\");",
+                  "        pm.expect(item.name).to.be.a(\"string\");",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/api/categories",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "categories"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "200 CAT02 Category Products",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "",
+                  "pm.test(\"Product list is valid\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.content).to.be.an(\"array\");",
+                  "});",
+                  "",
+                  "pm.test(\"Products belong to correct category\", function () {",
+                  "    const data = pm.response.json();",
+                  "    const categoryId = Number(pm.request.url.path[2]);",
+                  "",
+                  "    data.content.forEach(function (item) {",
+                  "        pm.expect(item.categoryId).to.eql(categoryId);",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/api/categories/1/products",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "categories",
+                "1",
+                "products"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "404 CAT03 Category Not Found",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "",
+                  "pm.test(\"Category not found error\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.ok).to.eql(false);",
+                  "    pm.expect(data.error).to.be.a(\"string\");",
+                  "    pm.expect(data.error.length).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/api/categories/2147483647/products",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "categories",
+                "2147483647",
+                "products"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "200 CAT04 Pagination",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "",
+                  "pm.test(\"Page number is correct\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.page).to.eql(0);",
+                  "});",
+                  "",
+                  "pm.test(\"Page size is correct\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.size).to.eql(5);",
+                  "});",
+                  "",
+                  "pm.test(\"Maximum 5 products per page\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.content).to.be.an(\"array\");",
+                  "    pm.expect(data.content.length).to.be.at.most(5);",
+                  "});",
+                  "",
+                  "pm.test(\"Pagination information is valid\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.totalElements).to.be.a(\"number\");",
+                  "    pm.expect(data.totalPages).to.be.a(\"number\");",
+                  "",
+                  "    pm.expect(data.totalPages).to.eql(",
+                  "        Math.ceil(data.totalElements / 5)",
+                  "    );",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/api/categories/1/products?page=0&size=5",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "categories",
+                "1",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "03. Cart",
+      "item": [
+        {
+          "name": "200 CART01 Empty Cart",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "",
+                  "pm.test(\"Cart is empty\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.items).to.be.an(\"array\");",
+                  "    pm.expect(data.items).to.be.empty;",
+                  "    pm.expect(data.itemCount).to.eql(0);",
+                  "    pm.expect(data.total).to.eql(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/api/cart",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "cart"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "200 CART02 Add Item",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "",
+                  "pm.test(\"Item added successfully\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.itemCount).to.eql(2);",
+                  "    pm.expect(data.items.length).to.eql(1);",
+                  "    pm.expect(data.items[0].variantId).to.eql(39);",
+                  "    pm.expect(data.items[0].quantity).to.eql(2);",
+                  "});",
+                  "",
+                  "pm.test(\"Cart total is correct\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.total).to.eql(",
+                  "        data.items[0].unitPrice * 2",
+                  "    );",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"variantId\": 39,\r\n    \"quantity\": 2\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8080/api/cart/items",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "cart",
+                "items"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "200 CART03 Count Cart",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "",
+                  "pm.test(\"Cart count is 2\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.count).to.eql(2);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/api/cart/count",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "cart",
+                "count"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "400 CART04 Invalid Quantity",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "",
+                  "pm.test(\"Invalid quantity is rejected\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.ok).to.eql(false);",
+                  "    pm.expect(data.error).to.be.a(\"string\");",
+                  "    pm.expect(data.error.length).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"variantId\": 39,\r\n    \"quantity\": 0\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8080/api/cart/items",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "cart",
+                "items"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "400 CART05 Missing Variant",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "",
+                  "pm.test(\"Missing variant ID is rejected\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.ok).to.eql(false);",
+                  "    pm.expect(data.error).to.be.a(\"string\");",
+                  "    pm.expect(data.error.length).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"quantity\": 2\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8080/api/cart/items",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "cart",
+                "items"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "404 CART06 Item Not Found",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "",
+                  "pm.test(\"Nonexistent product is rejected\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.ok).to.eql(false);",
+                  "    pm.expect(data.error).to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"variantId\": 2147483647,\r\n    \"quantity\": 1\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8080/api/cart/items",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "cart",
+                "items"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "200 CART07 Update Quantity",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "",
+                  "pm.test(\"Quantity updated successfully\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.itemCount).to.eql(5);",
+                  "    pm.expect(data.items[0].variantId).to.eql(39);",
+                  "    pm.expect(data.items[0].quantity).to.eql(5);",
+                  "});",
+                  "",
+                  "pm.test(\"Updated cart total is correct\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.total).to.eql(",
+                  "        data.items[0].unitPrice * 5",
+                  "    );",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"quantity\": 5\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8080/api/cart/items/39",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "cart",
+                "items",
+                "39"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "200 CART08 Delete Item",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "",
+                  "pm.test(\"Item removed successfully\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.items).to.be.empty;",
+                  "    pm.expect(data.itemCount).to.eql(0);",
+                  "});",
+                  "",
+                  "pm.test(\"Cart total is zero\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.subtotal).to.eql(0);",
+                  "    pm.expect(data.total).to.eql(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/api/cart/items/39",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "cart",
+                "items",
+                "39"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "04. Orders",
+      "item": [
+        {
+          "name": "401 ORD01 Unauthorized",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "",
+                  "pm.test(\"Unauthenticated access is rejected\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.ok).to.eql(false);",
+                  "    pm.expect(data.error).to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/api/orders",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "orders"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "200 ORD02 My Orders",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "",
+                  "pm.test(\"Order list is valid\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.content).to.be.an(\"array\");",
+                  "    pm.expect(data.totalElements).to.be.a(\"number\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/api/orders",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "orders"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "400 ORD03 Missing Address",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "",
+                  "pm.test(\"Missing address is rejected\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.ok).to.eql(false);",
+                  "    pm.expect(data.error).to.be.a(\"string\");",
+                  "    pm.expect(data.errors).to.have.property(\"addressId\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"selectedVariantIds\": [39],\r\n    \"paymentMethod\": \"COD\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8080/api/orders",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "orders"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "201 ORD04 Create Order",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "",
+                  "pm.test(\"Order created successfully\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.id).to.be.a(\"number\");",
+                  "    pm.expect(data.orderCode).to.be.a(\"string\");",
+                  "    pm.expect(data.status).to.eql(\"PENDING\");",
+                  "    pm.expect(data.totalAmount).to.be.above(0);",
+                  "});",
+                  "",
+                  "pm.test(\"Payment method is COD\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.payment.method).to.eql(\"COD\");",
+                  "    pm.expect(data.payment.status).to.eql(\"PENDING\");",
+                  "});",
+                  "",
+                  "pm.test(\"Order contains products\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.items).to.be.an(\"array\");",
+                  "    pm.expect(data.items.length).to.be.above(0);",
+                  "});",
+                  "",
+                  "if (pm.response.code === 201) {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.collectionVariables.set(",
+                  "        \"orderCode\",",
+                  "        data.orderCode",
+                  "    );",
+                  "",
+                  "    console.log(\"Order code:\", data.orderCode);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"selectedVariantIds\": [39],\r\n    \"addressId\": 1,\r\n    \"paymentMethod\": \"COD\",\r\n    \"usePoints\": 0,\r\n    \"note\": \"Kiem thu dat hang bang Postman\",\r\n    \"idempotencyKey\": \"{{$guid}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8080/api/orders",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "orders"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "200 ORD05 Order Detail",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "",
+                  "pm.test(\"Correct order is returned\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.orderCode).to.eql(",
+                  "        pm.collectionVariables.get(\"orderCode\")",
+                  "    );",
+                  "});",
+                  "",
+                  "pm.test(\"Order items are valid\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.items).to.be.an(\"array\");",
+                  "    pm.expect(data.items.length).to.be.above(0);",
+                  "});",
+                  "",
+                  "pm.test(\"Order amount is valid\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.totalAmount).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/api/orders/{{orderCode}}",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "orders",
+                "{{orderCode}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "200 ORD06 Cancel Order",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "",
+                  "pm.test(\"Order cancelled successfully\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.status).to.eql(\"CANCELLED\");",
+                  "});",
+                  "",
+                  "pm.test(\"Correct order was cancelled\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.orderCode).to.eql(",
+                  "        pm.collectionVariables.get(\"orderCode\")",
+                  "    );",
+                  "});",
+                  "",
+                  "pm.test(\"Cancellation reason is saved\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.cancelReason).to.eql(",
+                  "        \"Huy don sau khi kiem thu Postman\"",
+                  "    );",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"reason\": \"Huy don sau khi kiem thu Postman\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8080/api/orders/{{orderCode}}/cancel",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "orders",
+                "{{orderCode}}",
+                "cancel"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "05. Vouchers",
+      "item": [
+        {
+          "name": "200 VC01 Get Vouchers",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "",
+                  "pm.test(\"Voucher list is valid\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data).to.be.an(\"array\");",
+                  "",
+                  "    data.forEach(function (item) {",
+                  "        pm.expect(item.code).to.be.a(\"string\");",
+                  "        pm.expect(item.discountValue).to.be.a(\"number\");",
+                  "    });",
+                  "});",
+                  "",
+                  "pm.test(\"All vouchers are active\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    data.forEach(function (item) {",
+                  "        pm.expect(item.active).to.eql(true);",
+                  "    });",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/api/vouchers",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "vouchers"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "200 VC02 Valid Voucher",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "",
+                  "pm.test(\"Voucher is valid\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.voucher.code).to.eql(",
+                  "        pm.collectionVariables.get(\"voucherCode\")",
+                  "    );",
+                  "",
+                  "    pm.expect(data.voucher.active).to.eql(true);",
+                  "});",
+                  "",
+                  "pm.test(\"Discount amount is valid\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.discountAmount).to.be.a(\"number\");",
+                  "    pm.expect(data.discountAmount).to.be.at.least(0);",
+                  "});",
+                  "",
+                  "pm.test(\"Success message is returned\", function () {",
+                  "    pm.expect(pm.response.json().message)",
+                  "        .to.be.a(\"string\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"code\": \"{{voucherCode}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8080/api/vouchers/validate",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "vouchers",
+                "validate"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "400 VC03 Empty Voucher",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "",
+                  "pm.test(\"Empty voucher code is rejected\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.ok).to.eql(false);",
+                  "    pm.expect(data.error).to.include(",
+                  "        \"Vui lòng nhập mã giảm giá\"",
+                  "    );",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"code\": \"\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8080/api/vouchers/validate",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "vouchers",
+                "validate"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "404 VC04 Voucher Not Found",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 404\", function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "",
+                  "pm.test(\"Nonexistent voucher is rejected\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.ok).to.eql(false);",
+                  "    pm.expect(data.error).to.include(",
+                  "        \"Mã giảm giá không tồn tại\"",
+                  "    );",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"code\": \"POSTMAN_NOT_FOUND_999XYZ\"\r\n}\r\n\r\n",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8080/api/vouchers/validate",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "vouchers",
+                "validate"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "409 VC05 Expired Voucher",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 409\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "",
+                  "pm.test(\"Expired voucher is rejected\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.ok).to.eql(false);",
+                  "    pm.expect(data.error).to.include(",
+                  "        \"Mã giảm giá đã hết hạn\"",
+                  "    );",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"code\": \"{{expiredVoucher}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8080/api/vouchers/validate",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "vouchers",
+                "validate"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "409 VC06 Disabled Voucher",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 409\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "",
+                  "pm.test(\"Disabled voucher is rejected\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.ok).to.eql(false);",
+                  "    pm.expect(data.error).to.include(",
+                  "        \"Mã giảm giá đã bị vô hiệu hoá\"",
+                  "    );",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"code\": \"{{disabledVoucher}}\"\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8080/api/vouchers/validate",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "vouchers",
+                "validate"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "06. Reviews",
+      "item": [
+        {
+          "name": "200 RV01 Get Reviews",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 200\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "",
+                  "pm.test(\"Review summary is valid\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.summary).to.be.an(\"object\");",
+                  "    pm.expect(data.summary.total).to.be.a(\"number\");",
+                  "});",
+                  "",
+                  "pm.test(\"Review list is valid\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.reviews.content)",
+                  "        .to.be.an(\"array\");",
+                  "});",
+                  "",
+                  "pm.test(\"Review average rating is valid\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.summary.average)",
+                  "        .to.be.within(0, 5);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:8080/api/products/{{reviewProductId}}/reviews",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "products",
+                "{{reviewProductId}}",
+                "reviews"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "201 RV02 Create Review",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 201\", function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "",
+                  "pm.test(\"Review created successfully\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.ok).to.eql(true);",
+                  "    pm.expect(data.reviewId).to.be.a(\"number\");",
+                  "});",
+                  "",
+                  "pm.test(\"Review rating is correct\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.rating).to.eql(5);",
+                  "});",
+                  "",
+                  "pm.test(\"Reward message contains 200 points\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.message).to.include(\"200\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"orderDetailId\": {{orderDetailId}},\r\n    \"rating\": 5,\r\n    \"comment\": \"San pham tot - Postman Test\",\r\n    \"anonymous\": false\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8080/api/products/{{reviewProductId}}/reviews",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "products",
+                "{{reviewProductId}}",
+                "reviews"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "400 RV03 Duplicate Review",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "",
+                  "pm.test(\"Duplicate review is rejected\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.ok).to.eql(false);",
+                  "    pm.expect(data.error).to.include(",
+                  "        \"Bạn đã đánh giá sản phẩm này rồi\"",
+                  "    );",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"orderDetailId\": {{orderDetailId}},\r\n    \"rating\": 5,\r\n    \"comment\": \"Danh gia lan hai\",\r\n    \"anonymous\": false\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8080/api/products/{{reviewProductId}}/reviews",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "products",
+                "{{reviewProductId}}",
+                "reviews"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "400 RV04 Invalid Rating",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "",
+                  "pm.test(\"Invalid rating is rejected\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.ok).to.eql(false);",
+                  "",
+                  "    pm.expect(data.error).to.include(",
+                  "        \"Vui lòng chọn số sao từ 1 đến 5\"",
+                  "    );",
+                  "});",
+                  "",
+                  "pm.test(\"Rating validation error exists\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.errors)",
+                  "        .to.have.property(\"rating\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"orderDetailId\": {{orderDetailId}},\r\n    \"rating\": 6,\r\n    \"comment\": \"Kiem thu so sao khong hop le\",\r\n    \"anonymous\": false\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8080/api/products/{{reviewProductId}}/reviews",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "products",
+                "{{reviewProductId}}",
+                "reviews"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "400 RV05 Missing Order Detail",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code is 400\", function () {",
+                  "    pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Response is JSON\", function () {",
+                  "    pm.response.to.be.json;",
+                  "});",
+                  "",
+                  "pm.test(\"Missing order detail is rejected\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.ok).to.eql(false);",
+                  "",
+                  "    pm.expect(data.error).to.include(",
+                  "        \"Thiếu sản phẩm trong đơn cần đánh giá\"",
+                  "    );",
+                  "});",
+                  "",
+                  "pm.test(\"Order detail validation error exists\", function () {",
+                  "    const data = pm.response.json();",
+                  "",
+                  "    pm.expect(data.errors)",
+                  "        .to.have.property(\"orderDetailId\");",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n    \"rating\": 5,\r\n    \"comment\": \"Thieu ma chi tiet don hang\",\r\n    \"anonymous\": false\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "http://localhost:8080/api/products/{{reviewProductId}}/reviews",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "8080",
+              "path": [
+                "api",
+                "products",
+                "{{reviewProductId}}",
+                "reviews"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
